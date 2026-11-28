@@ -21,7 +21,7 @@ Next free ID: PROJ-17
 | PROJ-13 | Conformance adapter CLI | Product | Planned | [PROJ-13-conformance-adapter](PROJ-13-conformance-adapter/) |
 | PROJ-14 | Release to Maven Central | Product | Roadmap | |
 | PROJ-15 | Profiles, assertion definitions, trust policies, requests, decisions (model, validation, round trip) | Product | Deployed | [PROJ-15-profiles-policies-requests-decisions](PROJ-15-profiles-policies-requests-decisions/) |
-| PROJ-16 | Follow-up to the specification decisions (`requiredExtensions: []`, decided rules in docs) | Product | Planned | [PROJ-16-spec-decisions-follow-up](PROJ-16-spec-decisions-follow-up/) |
+| PROJ-16 | Follow-up to the specification decisions (`requiredExtensions: []`, decided rules in docs) | Product | In Review | [PROJ-16-spec-decisions-follow-up](PROJ-16-spec-decisions-follow-up/) |
 
 **Build order:**
 ```
