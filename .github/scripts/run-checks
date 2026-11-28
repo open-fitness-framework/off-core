@@ -26,13 +26,24 @@ gates() {
     found+=("Formatting (Spotless / google-java-format)")
   fi
   if grep -q 'Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:' "$log"; then
-    local before=${#found[@]}
-    if grep -q '\[NullAway\]' "$log"; then found+=("NullAway"); fi
-    if grep -v '\[NullAway\]' "$log" | grep -Eq 'error: \[[A-Za-z]+\]'; then found+=("Error Prone"); fi
-    if grep -Eq 'warning: \[[a-z-]+\]|warnings found and -Werror specified' "$log"; then
+    # Compiler findings look like "[ERROR] /path/File.java:[12,5] [Tag] message".
+    # NullAway and Error Prone tag their findings (Error Prone checks are CamelCase);
+    # javac lint warnings carry no tag. With -q, warnings are not printed at all.
+    local before=${#found[@]} findings tags
+    findings=$(grep -E '^\[(ERROR|WARNING)\] .*\.java:\[[0-9]+,[0-9]+\] ' "$log" || true)
+    tags=$(grep -Eo '\.java:\[[0-9]+,[0-9]+\] \[[A-Za-z]+\]' <<<"$findings" | grep -Eo '\[[A-Za-z]+\]$' || true)
+    if grep -qx '\[NullAway\]' <<<"$tags"; then found+=("NullAway"); fi
+    if grep -v -x '\[NullAway\]' <<<"$tags" | grep -Eq '^\[[A-Z][A-Za-z]*\]$'; then found+=("Error Prone"); fi
+    if grep -E '^\[WARNING\]' <<<"$findings" | grep -Evq '\.java:\[[0-9]+,[0-9]+\] \[[A-Za-z]+\]'; then
       found+=("javac lint (-Xlint:all -Werror)")
     fi
-    if [ ${#found[@]} -eq "$before" ]; then found+=("Compilation"); fi
+    if [ ${#found[@]} -eq "$before" ]; then
+      if grep -q 'warnings found and -Werror specified' "$log"; then
+        found+=("Error Prone or javac lint warning (-Werror)")
+      else
+        found+=("Compilation")
+      fi
+    fi
   fi
   if grep -q 'Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:' "$log"; then
     found+=("Tests")
@@ -61,8 +72,8 @@ gates() {
 # The lines that explain a failure, without the full build log.
 details() {
   local log=$1 lines
-  lines=$(grep -E '^\[ERROR\]|Rule violated|NOT reproducible|checksum mismatch|\.ya?ml:[0-9]+:[0-9]+:' "$log" \
-    | grep -Ev '^\[ERROR\] *$|-> \[Help 1\]|Re-run Maven|full stack trace|enable full debug|For more information about|^\[ERROR\] *http' \
+  lines=$(grep -E '^\[ERROR\]|^\[WARNING\] .*\.java:(\[[0-9]+,[0-9]+\]|[0-9]+: (warning|error):)|Rule violated|NOT reproducible|checksum mismatch|\.ya?ml:[0-9]+:[0-9]+:' "$log" \
+    | grep -Ev '^\[ERROR\] *$|^\[ERROR\] \[Help 1\]|^\[ERROR\] (To see the full stack trace|Re-run Maven using|For more information about|After correcting the problems|  mvn <args>)' \
     | head -n 40)
   [ -n "$lines" ] || lines=$(tail -n 25 "$log")
   printf '%s\n' "$lines"

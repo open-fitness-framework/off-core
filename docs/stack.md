@@ -23,7 +23,8 @@
   - `-Xlint:all -Werror`;
   - JaCoCo (`off-core`: ≥ 90 % line, ≥ 85 % branch coverage);
   - javadoc with doclint;
-  - actionlint for workflows.
+  - actionlint for workflows (pinned actionlint + shellcheck, checksum-verified, `.github/scripts/actionlint`);
+  - reproducible `off-core` JAR (built twice and compared, `.github/scripts/check-reproducible`).
 - **Package manager / build:** Maven 3.9 via the Maven Wrapper (`./mvnw`). Versions of all libraries and plugins are properties in the parent POM.
 - **Build notes:** Error Prone needs the `--add-exports`/`--add-opens` lines in `.mvn/jvm.config` and `-XDaddTypeAnnotationsToSymbol=true`. google-java-format is pinned to 2.0.0 (1.37.0 failed under Spotless). Runtime libraries are only declared in `dependencyManagement` until the feature that uses them adds them to `off-core`.
 - **Dependency updates:** Dependabot (Maven and GitHub Actions)
@@ -72,4 +73,4 @@ off-conformance-adapter/...     CLI
 
 ## Commands
 
-They are in `.factory/setup.json` (install, checks). `./mvnw -B verify` runs everything.
+They are in `.factory/setup.json` (install, checks). `./mvnw -B verify` runs all Maven gates. CI (`.github/workflows/ci.yml`) runs every check from `.factory/setup.json` through `.github/scripts/run-checks` on Java 21 and 25.
