@@ -135,7 +135,7 @@ class EvaluationRequestTest {
     assertRequest(
         with(replay, "/requiredExtensions", ext(Extensions.E5)),
         v(UNSUPPORTED_EXTENSION, "/requiredExtensions/0"));
-    assertRequest(with(a4(), "/requiredExtensions", "[]"));
+    assertRequest(with(a4(), "/requiredExtensions", "[]"), v(EMPTY_ARRAY, "/requiredExtensions"));
     assertRequest(
         with(a4(), "/requiredExtensions", ext(Extensions.E5, Extensions.E5)),
         v(UNSUPPORTED_EXTENSION, "/requiredExtensions/0"),

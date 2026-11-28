@@ -10,7 +10,8 @@ import org.openfitnessframework.off.core.ViolationCode;
 
 class ViolationCodeMappingTest {
 
-  @ParameterizedTest(name = "§4.3–§6.4 AC-6: {0} maps to INVALID_VALUE (provisional)")
+  @ParameterizedTest(
+      name = "§4.3–§6.4 / §6.3 AC-6: {0} maps to INVALID_VALUE (decided in off-specification#11)")
   @ValueSource(
       strings = {
         "MISSING_MEMBER",
@@ -37,14 +38,16 @@ class ViolationCodeMappingTest {
   }
 
   @Test
-  @DisplayName("§6.1 / §2.2 AC-6: VALIDITY_ORDER and UNSUPPORTED_EXTENSION mappings")
+  @DisplayName("§6.1 / §6.3 / §2.2 AC-6: VALIDITY_ORDER and UNSUPPORTED_EXTENSION mappings")
   void others() {
     assertThat(ViolationCode.VALIDITY_ORDER.specReasonCode()).contains("INVALID_TIME");
     assertThat(ViolationCode.UNSUPPORTED_EXTENSION.specReasonCode())
         .contains("UNSUPPORTED_EXTENSION");
   }
 
-  @ParameterizedTest(name = "§5–§11 PROJ-15 AC-7: {0} maps to INVALID_VALUE (provisional)")
+  @ParameterizedTest(
+      name =
+          "§5–§11 / §6.3 PROJ-15 AC-7: {0} maps to INVALID_VALUE (decided in off-specification#11)")
   @ValueSource(
       strings = {
         "DUPLICATE_ENTRY",

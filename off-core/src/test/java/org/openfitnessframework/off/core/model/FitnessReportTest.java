@@ -168,12 +168,13 @@ class FitnessReportTest {
   }
 
   @Test
-  @DisplayName("§2.2 AC-34: requiredExtensions absent or [] is accepted, and round-trips")
+  @DisplayName(
+      "§4.1 PROJ-16 AC-1 (supersedes AC-34): requiredExtensions absent is accepted, [] is not")
   void noExtensions() {
-    JsonValue empty = with(a2Body(), "/requiredExtensions", "[]");
-    FitnessReport r = FitnessReport.read(empty).value();
-    assertThat(r.requiredExtensions()).isEmpty();
-    assertThat(r.toJson()).isEqualTo(empty);
+    FitnessReport r = FitnessReport.read(a2Body()).value();
+    assertThat(r.requiredExtensions()).isNull();
+    assertThat(r.toJson().members()).doesNotContainKey("requiredExtensions");
+    assertBody(with(a2Body(), "/requiredExtensions", "[]"), v(EMPTY_ARRAY, "/requiredExtensions"));
   }
 
   @Test
@@ -282,7 +283,7 @@ class FitnessReportTest {
         .isInstanceOf(UnsupportedOperationException.class);
     assertThatThrownBy(() -> r.assertions().get(0).parameters().members().clear())
         .isInstanceOf(UnsupportedOperationException.class);
-    List<String> extensions = new java.util.ArrayList<>();
+    List<EvidenceItem> evidence = new java.util.ArrayList<>(r.evidence());
     FitnessReport copy =
         new FitnessReport(
             r.subject(),
@@ -291,11 +292,11 @@ class FitnessReportTest {
             r.issuedAt(),
             r.assessment(),
             r.assertions(),
-            r.evidence(),
-            extensions,
+            evidence,
+            null,
             null);
-    extensions.add(Extensions.E1);
-    assertThat(copy.requiredExtensions()).isEmpty();
+    evidence.clear();
+    assertThat(copy.evidence()).isEqualTo(r.evidence());
     assertThatThrownBy(() ->
             new FitnessReport(
                 r.subject(),
