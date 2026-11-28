@@ -81,7 +81,7 @@ The GPG primary key is not a CI secret: it exists only in the offline copy (sect
 | Maven Central namespace | `org.open-fitness-framework`, verified by a DNS TXT record on `open-fitness-framework.org` (one-time step, section 11) |
 | Release signing | GPG key split into an offline primary key (section 3) and a CI signing subkey (`release` environment, section 6) |
 | Reproducible builds | `project.build.outputTimestamp` is set in the parent POM (since `/init`), so that identical sources produce identical JARs. PROJ-2 (AC-7) proves it by building twice and comparing |
-| Supply chain | Dependabot for Maven and Actions (PROJ-2); GitHub Actions pinned to commit SHAs (PROJ-2); minimal runtime dependencies (see `docs/stack.md`); all versions as properties in the parent POM; `CODEOWNERS` requires owner review for `.github/`, `.factory/`, `.mvn/` and `pom.xml`. Open gap: the Maven Wrapper downloads Maven without a checksum (`distributionSha256Sum` is missing in `.mvn/wrapper/maven-wrapper.properties`); to be added with PROJ-2 (section 11) |
+| Supply chain | Dependabot for Maven and Actions (PROJ-2); GitHub Actions pinned to commit SHAs (PROJ-2); minimal runtime dependencies (see `docs/stack.md`); all versions as properties in the parent POM; `CODEOWNERS` requires owner review for `.github/`, `.factory/`, `.mvn/` and `pom.xml`. Open gap: the Maven Wrapper downloads Maven without a checksum (`distributionSha256Sum` is missing in `.mvn/wrapper/maven-wrapper.properties`). Not added with PROJ-2: the wrapper (`only-script`) downloads the `.tar.gz` instead of the `.zip` when `unzip` is missing (as in the factory job image), so one checksum cannot match both; it needs `unzip` in `.factory/Dockerfile` first (section 11) |
 | No network access | `off-core` contains no network code (briefing 3.3, PRD). HTTP resolvers belong to the components. `json-schema-validator` is used with remote `$ref` loading switched off (`docs/stack.md`); the feature that adds it (PROJ-7) tests that |
 | Java versions | Minimum Java 21 (`maven.compiler.release`, enforcer rule), tested on 21 and 25 in CI (PROJ-2) |
 | Quality gates | `./mvnw -B verify`: Spotless, Error Prone + NullAway, `-Xlint:all -Werror`, tests, JaCoCo (`off-core` ≥ 90 % line, ≥ 85 % branch), javadoc with doclint. The same checks run in `factory-verify` (`.factory/setup.json`) and in CI (PROJ-2) |
@@ -120,7 +120,7 @@ The GPG primary key is not a CI secret: it exists only in the offline copy (sect
 - [ ] Before PROJ-14: GPG release key created, public key on a keyserver, offline copy at the location named in section 3
 - [ ] Before PROJ-14: GitHub environment `release` (required reviewer: you, tags `v*` only) with the secrets from section 6 (`GPG_PRIVATE_KEY` holds the signing subkey only)
 - [ ] Add `SECURITY.md` (supported versions, report through GitHub private vulnerability reporting). Section 5 relies on it; not created by PROJ-1, which may only change docs
-- [ ] With PROJ-2: add `distributionSha256Sum` for the Maven distribution to `.mvn/wrapper/maven-wrapper.properties`, so the wrapper verifies what it downloads
+- [ ] Add `distributionSha256Sum` for the Maven distribution to `.mvn/wrapper/maven-wrapper.properties`, so the wrapper verifies what it downloads. Prerequisite: `unzip` in `.factory/Dockerfile`, otherwise the wrapper falls back to the `.tar.gz`, whose checksum differs (found in PROJ-2)
 
 ## 12. Check by the factory
 
