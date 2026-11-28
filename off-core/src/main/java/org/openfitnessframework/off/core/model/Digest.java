@@ -3,6 +3,7 @@ package org.openfitnessframework.off.core.model;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.model.internal.ReportReader;
@@ -21,7 +22,7 @@ import org.openfitnessframework.off.core.model.internal.ReportWriter;
  * @param value the digest as 64 lowercase hexadecimal characters
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §4.3</a>
  */
-public record Digest(String algorithm, String value) {
+public record Digest(String algorithm, String value) implements JsonConvertible {
 
   /** The only digest algorithm of OFF 0.3. */
   public static final String SHA_256 = "sha-256";
@@ -73,6 +74,7 @@ public record Digest(String algorithm, String value) {
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ReportWriter.digest(algorithm, value);
   }

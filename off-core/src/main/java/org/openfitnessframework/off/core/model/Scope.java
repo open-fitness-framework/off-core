@@ -2,6 +2,7 @@ package org.openfitnessframework.off.core.model;
 
 import java.util.Objects;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.model.internal.ReportReader;
@@ -17,7 +18,7 @@ import org.openfitnessframework.off.core.model.internal.ReportWriter;
  * @param kind the kind
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §4.5</a>
  */
-public record Scope(ScopeKind kind) {
+public record Scope(ScopeKind kind) implements JsonConvertible {
 
   /** The core scope {@code {"kind": "whole"}}. */
   public static final Scope WHOLE = new Scope(ScopeKind.WHOLE);
@@ -42,6 +43,7 @@ public record Scope(ScopeKind kind) {
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ReportWriter.scope(kind);
   }

@@ -3,6 +3,7 @@ package org.openfitnessframework.off.core.model;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.model.internal.ArtifactWriter;
@@ -19,7 +20,7 @@ import org.openfitnessframework.off.core.model.internal.ReportReader;
  * @param description the human-readable description
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §5.1</a>
  */
-public record Purpose(String id, String description) {
+public record Purpose(String id, String description) implements JsonConvertible {
 
   /**
    * Creates the object; prefer {@link #of}, which returns violations instead.
@@ -59,6 +60,7 @@ public record Purpose(String id, String description) {
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ArtifactWriter.purpose(id, description);
   }

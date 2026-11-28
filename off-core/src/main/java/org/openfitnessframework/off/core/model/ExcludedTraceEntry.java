@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.model.internal.ArtifactWriter;
@@ -23,7 +24,8 @@ import org.openfitnessframework.off.core.model.internal.ReportReader;
  * @param reasons the reason codes, at least one
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §11</a>
  */
-public record ExcludedTraceEntry(String report, @Nullable String assertion, List<String> reasons) {
+public record ExcludedTraceEntry(String report, @Nullable String assertion, List<String> reasons)
+    implements JsonConvertible {
 
   /**
    * Creates the object; prefer {@link #of}, which returns violations instead.
@@ -67,6 +69,7 @@ public record ExcludedTraceEntry(String report, @Nullable String assertion, List
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ArtifactWriter.excludedTraceEntry(report, assertion, reasons);
   }

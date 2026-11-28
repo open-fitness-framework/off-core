@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonLimits;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
@@ -46,7 +47,8 @@ public record EvaluationRequest(
     ArtifactRef trustPolicy,
     Instant evaluatedAt,
     List<ArtifactRef> reportResources,
-    @Nullable List<String> requiredExtensions) {
+    @Nullable List<String> requiredExtensions)
+    implements JsonConvertible {
 
   /**
    * Creates the object; prefer {@link #builder()}, which returns violations instead.
@@ -124,6 +126,7 @@ public record EvaluationRequest(
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ArtifactWriter.evaluationRequest(
         id,

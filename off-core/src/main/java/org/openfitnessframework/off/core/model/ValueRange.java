@@ -2,6 +2,7 @@ package org.openfitnessframework.off.core.model;
 
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.model.internal.ArtifactWriter;
@@ -24,7 +25,8 @@ import org.openfitnessframework.off.core.value.TypedValue;
  * @param maximum the optional inclusive maximum
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §7.1</a>
  */
-public record ValueRange(@Nullable TypedValue minimum, @Nullable TypedValue maximum) {
+public record ValueRange(@Nullable TypedValue minimum, @Nullable TypedValue maximum)
+    implements JsonConvertible {
 
   /**
    * Creates the object; prefer {@link #of}, which returns violations instead.
@@ -63,6 +65,7 @@ public record ValueRange(@Nullable TypedValue minimum, @Nullable TypedValue maxi
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ArtifactWriter.valueRange(minimum, maximum);
   }

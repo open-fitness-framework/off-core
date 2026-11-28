@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonLimits;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
@@ -59,7 +60,8 @@ public record AssertionDefinition(
     @Nullable ValueRange range,
     @Nullable Map<String, String> requiredDetails,
     @Nullable List<ArtifactRef> dependencies,
-    @Nullable String dimension) {
+    @Nullable String dimension)
+    implements JsonConvertible {
 
   /**
    * Creates the object; prefer {@link #builder()}, which returns violations instead.
@@ -144,6 +146,7 @@ public record AssertionDefinition(
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ArtifactWriter.assertionDefinition(
         id,

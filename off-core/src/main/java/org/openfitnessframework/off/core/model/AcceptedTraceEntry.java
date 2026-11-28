@@ -3,6 +3,7 @@ package org.openfitnessframework.off.core.model;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.model.internal.ArtifactWriter;
@@ -21,7 +22,8 @@ import org.openfitnessframework.off.core.model.internal.ReportReader;
  * @param predicate the predicate result
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §11</a>
  */
-public record AcceptedTraceEntry(String report, String assertion, PredicateResult predicate) {
+public record AcceptedTraceEntry(String report, String assertion, PredicateResult predicate)
+    implements JsonConvertible {
 
   /**
    * Creates the object; prefer {@link #of}, which returns violations instead.
@@ -66,6 +68,7 @@ public record AcceptedTraceEntry(String report, String assertion, PredicateResul
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ArtifactWriter.acceptedTraceEntry(report, assertion, predicate);
   }

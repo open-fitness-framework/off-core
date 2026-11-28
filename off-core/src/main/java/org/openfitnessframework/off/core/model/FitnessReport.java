@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonLimits;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
@@ -48,7 +49,8 @@ public record FitnessReport(
     List<AssertionRecord> assertions,
     List<EvidenceItem> evidence,
     @Nullable List<String> requiredExtensions,
-    @Nullable String corrects) {
+    @Nullable String corrects)
+    implements JsonConvertible {
 
   /**
    * Creates the object; prefer {@link #builder()}, which returns violations instead.
@@ -125,6 +127,7 @@ public record FitnessReport(
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ReportWriter.report(
         subject,

@@ -3,6 +3,7 @@ package org.openfitnessframework.off.core.model;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.model.internal.ReportReader;
@@ -21,7 +22,8 @@ import org.openfitnessframework.off.core.model.internal.ReportWriter;
  * @param reason the optional reason, only with {@link Outcome#CANT_TELL}
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §6.3</a>
  */
-public record TestResult(Outcome outcome, @Nullable ResultReason reason) {
+public record TestResult(Outcome outcome, @Nullable ResultReason reason)
+    implements JsonConvertible {
 
   /**
    * Creates a result; prefer {@link #of}, which returns violations instead.
@@ -61,6 +63,7 @@ public record TestResult(Outcome outcome, @Nullable ResultReason reason) {
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ReportWriter.testResult(outcome, reason);
   }
