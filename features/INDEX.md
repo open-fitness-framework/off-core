@@ -11,7 +11,7 @@ Next free ID: PROJ-17
 | PROJ-3 | Strict JSON parsing, typed values, timestamps | Product | Deployed | [PROJ-3-strict-json-typed-values](PROJ-3-strict-json-typed-values/) |
 | PROJ-4 | Shared types and fitness reports (model, validation, round trip) | Product | Deployed | [PROJ-4-shared-types-fitness-reports](PROJ-4-shared-types-fitness-reports/) |
 | PROJ-5 | JCS, SHA-256 digests, `ArtifactRef`, resolvers (index + content-addressed) | Product | Approved | [PROJ-5-jcs-digests-resolvers](PROJ-5-jcs-digests-resolvers/) |
-| PROJ-6 | Credential payload, ES256 signing (Signer SPI), strict verification | Product | Architected | [PROJ-6-es256-signing-verification](PROJ-6-es256-signing-verification/) |
+| PROJ-6 | Credential payload, ES256 signing (Signer SPI), strict verification | Product | Approved | [PROJ-6-es256-signing-verification](PROJ-6-es256-signing-verification/) |
 | PROJ-7 | Assertion definition checks and plug-in SPI | Product | Planned | [PROJ-7-definition-checks-plugins](PROJ-7-definition-checks-plugins/) |
 | PROJ-8 | Trust policy matching and constraint combination | Product | Planned | [PROJ-8-trust-policy-matching](PROJ-8-trust-policy-matching/) |
 | PROJ-9 | Evaluation A: inputs, authentication, time, dedup (steps 1–5) | Product | Roadmap | |
