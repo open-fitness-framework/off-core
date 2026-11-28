@@ -60,3 +60,10 @@ No. Library feature without storage, service or network.
 - **Own `TrustReasonCode` enum instead of new `ViolationCode`s** | **Alternative:** add six `ViolationCode`s with pointers | **Trade-off:** these are not validation violations of a document (no pointer), they are the spec's exclusion reasons; an enum with `specName()` maps 1:1 to the spec codes (2026-11-28)
 - **Credential instead of `VerifiedReport` as input** | **Alternative:** require `VerifiedReport` | **Trade-off:** `VerifiedReport` can only be created by verification, which would make the functions hard to use and test in isolation; PROJ-9 only calls them after authentication (2026-11-28)
 - **`evaluatedAt` must be whole seconds** | **Alternative:** truncate fractions | **Trade-off:** truncation could hide an `endedAt` in the future by under a second; rejecting fractions keeps ages exact and matches the §4.2 timestamp format (2026-11-28)
+
+## Implementation notes
+- Built as planned: `TrustPolicies` (façade), `TrustPolicyKeyLookup`, `EffectiveConstraints`, `UnsatisfiableCause`, `TrustCheck`, `TrustReason`, `TrustReasonCode` in the new exported package `org.openfitnessframework.off.core.trust`.
+- `EffectiveConstraints` is a final class rather than a record so that the policy's issuer list (only needed for the `UNTRUSTED_ISSUER` message "excluded by the profile") stays package-private.
+- Methods with the same `id` are ordered by digest algorithm, then digest value; all orderings use plain `String` comparison.
+- `KeyAlgorithm` only has `ES256`, so every pinned key enters the lookup; the `alg` check happens on each `find`.
+- Tests: `TrustPolicyKeyLookupTest`, `DefinitionAuthorizationTest`, `EffectiveConstraintsTest`, `AdmissionTest`, `AppendixATest` (A.3 with TEST ONLY key 1 pinned under the A.3 key id, A.2 signed and verified through the policy lookup), `TrustQualityTest`.
