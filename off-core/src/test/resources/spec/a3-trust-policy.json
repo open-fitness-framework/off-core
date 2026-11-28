@@ -1,0 +1,34 @@
+{
+  "specVersion": "0.3-draft",
+  "type": "TrustPolicy",
+  "id": "https://city.example/policies/off",
+  "version": "3",
+  "trustedIssuers": [
+    {
+      "issuer": "https://validator.example/issuer",
+      "keys": [
+        {
+          "id": "https://validator.example/issuer#key-1",
+          "algorithm": "ES256",
+          "key": {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": "LXEWQrcmsEQBYnyp-6wy9chTD7GQPMTbAiWHF5IaSIE",
+            "y": "ofzkNjhU_4iM_0uOeHXWAMJoI5BBKoz3mzfQsRFIsPo"
+          }
+        }
+      ],
+      "allowedDefinitions": [
+        {
+          "id": "https://defs.example.org/off/schema-conformity/1.0",
+          "digest": { "algorithm": "sha-256", "value": "5be516a6a8c62a9050c1df907e0a77f6558cf4ffc28638014cb3568a15490440" }
+        },
+        {
+          "id": "https://defs.example.org/off/attribute-completeness/1.0",
+          "digest": { "algorithm": "sha-256", "value": "9e340e47f8506722efb2eefaaa32318c642d6de205d78f2c06b2e82b14ff336a" }
+        }
+      ]
+    }
+  ],
+  "maxAssessmentAgeSeconds": 63072000
+}
