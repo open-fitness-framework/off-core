@@ -42,7 +42,10 @@ public enum ViolationCode {
   INVALID_TYPED_VALUE("INVALID_VALUE"),
   /** Two typed values of different types were compared (§4.2). Maps to {@code INVALID_VALUE}. */
   TYPE_MISMATCH("INVALID_VALUE"),
-  /** The operator is not allowed for the value type (§4.2). Maps to {@code INVALID_VALUE}. */
+  /**
+   * The operator is not allowed for the value type (§4.2), also in a profile condition (§5.2). Maps
+   * to {@code INVALID_VALUE}.
+   */
   OPERATOR_NOT_ALLOWED("INVALID_VALUE"),
   /** Two numeric typed values with different units were compared (§4.2). */
   UNIT_MISMATCH("UNIT_MISMATCH"),
@@ -152,7 +155,42 @@ public enum ViolationCode {
    * A declared extension is not supported; off-core supports none (§2.2). Maps to {@code
    * UNSUPPORTED_EXTENSION}.
    */
-  UNSUPPORTED_EXTENSION("UNSUPPORTED_EXTENSION");
+  UNSUPPORTED_EXTENSION("UNSUPPORTED_EXTENSION"),
+  /**
+   * A set-like array contains the same entry twice, or an issuer or key ID occurs twice in a trust
+   * policy (§4.1, §5.3, §8.2, §11). Maps to {@code INVALID_VALUE} (provisional).
+   */
+  DUPLICATE_ENTRY("INVALID_VALUE"),
+  /**
+   * The {@code minimum} of a definition's {@code range} is greater than its {@code maximum} (§7.1).
+   * Maps to {@code INVALID_VALUE} (provisional).
+   */
+  INVALID_RANGE("INVALID_VALUE"),
+  /**
+   * A definition does not have the members its {@code kind} or {@code valueType} requires, or has
+   * members they forbid (§7.1). Maps to {@code INVALID_VALUE} (provisional).
+   */
+  DEFINITION_FORM_MISMATCH("INVALID_VALUE"),
+  /**
+   * A definition's {@code parameterSchema} is not a valid JSON Schema draft 2020-12 document
+   * (§7.1). Maps to {@code INVALID_VALUE} (provisional).
+   */
+  INVALID_SCHEMA("INVALID_VALUE"),
+  /**
+   * A trust policy key is not an exact public P-256 JWK with a point on the curve, or contains a
+   * private component (§8.2). Maps to {@code INVALID_VALUE} (provisional).
+   */
+  INVALID_KEY("INVALID_VALUE"),
+  /**
+   * A decision's {@code result} or {@code errors} do not fit its {@code evaluationStatus} (§11).
+   * Maps to {@code INVALID_VALUE} (provisional).
+   */
+  DECISION_FORM_MISMATCH("INVALID_VALUE"),
+  /**
+   * A reason code in a decision does not match {@code [A-Z][A-Z0-9_]*} (§11). Maps to {@code
+   * INVALID_VALUE} (provisional).
+   */
+  INVALID_REASON_CODE("INVALID_VALUE");
 
   private final @Nullable String specReasonCode;
 

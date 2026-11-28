@@ -78,7 +78,7 @@ public final class ReportWriter {
   private ReportWriter() {}
 
   /** Builds an object from name/value pairs; {@code null} values are left out. */
-  private static JsonObject object(@Nullable Object... namesAndValues) {
+  static JsonObject object(@Nullable Object... namesAndValues) {
     Map<String, JsonValue> members = new LinkedHashMap<>();
     for (int i = 0; i < namesAndValues.length; i += 2) {
       Object value = namesAndValues[i + 1];
@@ -89,7 +89,7 @@ public final class ReportWriter {
     return new JsonObject(members);
   }
 
-  private static @Nullable JsonString str(@Nullable String s) {
+  static @Nullable JsonString str(@Nullable String s) {
     return s == null ? null : new JsonString(s);
   }
 
@@ -97,7 +97,7 @@ public final class ReportWriter {
    * Writes a timestamp; an instant that cannot be a timestamp (fractional seconds, outside the
    * years 0001–9999) is written in ISO form so that reading reports {@code INVALID_TIMESTAMP}.
    */
-  private static @Nullable JsonString time(@Nullable Instant instant) {
+  static @Nullable JsonString time(@Nullable Instant instant) {
     if (instant == null) {
       return null;
     }
@@ -108,8 +108,7 @@ public final class ReportWriter {
     }
   }
 
-  private static <T> @Nullable JsonArray array(
-      @Nullable List<T> list, Function<T, JsonValue> mapper) {
+  static <T> @Nullable JsonArray array(@Nullable List<T> list, Function<T, JsonValue> mapper) {
     if (list == null) {
       return null;
     }
@@ -120,7 +119,7 @@ public final class ReportWriter {
     return new JsonArray(elements);
   }
 
-  private static @Nullable JsonArray strings(@Nullable List<String> list) {
+  static @Nullable JsonArray strings(@Nullable List<String> list) {
     return array(list, JsonString::new);
   }
 
