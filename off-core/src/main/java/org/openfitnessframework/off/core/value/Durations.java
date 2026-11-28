@@ -10,10 +10,9 @@ import org.openfitnessframework.off.core.json.JsonValue;
  * Parses durations (OFF 0.3 §4.2): JSON numbers in plain integer notation from 0 to
  * 9007199254740991.
  *
- * <p>Interim behaviour until <a
- * href="https://github.com/open-fitness-framework/off-specification/issues/9">off-specification#9</a>
- * is decided: only plain integer notation is accepted ({@code 60}); {@code 60.0}, {@code 6e1},
- * {@code -0}, negative values and strings are rejected.
+ * <p>Only plain integer notation is accepted ({@code 60}); {@code 60.0}, {@code 6e1}, {@code -0},
+ * negative values and strings are rejected (§4.2, decided in <a
+ * href="https://github.com/open-fitness-framework/off-specification/issues/9">off-specification#9</a>).
  *
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §4.2</a>
  */

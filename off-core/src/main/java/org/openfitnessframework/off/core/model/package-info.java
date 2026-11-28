@@ -10,13 +10,15 @@
  * and code; record constructors throw {@link IllegalArgumentException} for invalid components, so
  * an invalid model object cannot exist.
  *
- * <p>Interim behaviour for open specification issues is linked where it is implemented: unknown
- * members are rejected everywhere except in {@code parameters}, {@code details}, {@code
- * parameterSchema} and {@code classification} (<a
+ * <p>The decided specification rules are linked where they are implemented: unknown members are
+ * rejected everywhere except in {@code parameters}, {@code details}, {@code parameterSchema} and
+ * {@code classification} (§4.1, decided in <a
  * href="https://github.com/open-fitness-framework/off-specification/issues/10">off-specification#10</a>);
- * identifier formats, {@code result.reason}, {@code mediaType} syntax and the provisional mapping
- * of structural codes to {@code INVALID_VALUE} (<a
- * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>).
+ * identifier formats (§4.4, §6.2), {@code result.reason} (§6.3), {@code mediaType} syntax (§6.4),
+ * the mapping of structural codes to {@code INVALID_VALUE} (§6.3), {@code classification} as a free
+ * JSON object (§5.1), extension members in decisions (§11) and non-empty {@code requiredExtensions}
+ * in every object (§4.1), all decided in <a
+ * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>.
  */
 @NullMarked
 package org.openfitnessframework.off.core.model;

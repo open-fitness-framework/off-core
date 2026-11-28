@@ -56,12 +56,12 @@ import org.openfitnessframework.off.core.value.Uris;
  * model objects (only for parts without violations); in check mode it only collects violations,
  * which the record constructors use to refuse invalid components.
  *
- * <p>Interim behaviour for open specification issues: unknown members are rejected (<a
- * href="https://github.com/open-fitness-framework/off-specification/issues/10">off-specification#10</a>);
- * identifier formats, {@code result.reason} values, {@code mediaType} syntax and the reason code
- * mapping follow <a
- * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>
- * as decided in the PROJ-4 spec.
+ * <p>Unknown members are rejected (§4.1, decided in <a
+ * href="https://github.com/open-fitness-framework/off-specification/issues/10">off-specification#10</a>).
+ * Identifier formats (§4.4, §6.2), {@code result.reason} values (§6.3), {@code mediaType} syntax
+ * (§6.4), the reason code mapping (§6.3) and non-empty {@code requiredExtensions} (§4.1) follow the
+ * specification as decided in <a
+ * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>.
  */
 public final class ReportReader {
 
@@ -940,6 +940,10 @@ public final class ReportReader {
       return null;
     }
     String arrayPointer = at(pointer, "requiredExtensions");
+    if (a.elements().isEmpty()) {
+      // §4.1, decided in off-specification#11: omitted when not needed, otherwise non-empty
+      add(ViolationCode.EMPTY_ARRAY, arrayPointer, "requiredExtensions must not be empty");
+    }
     Set<String> seen = new HashSet<>();
     List<String> entries = new ArrayList<>();
     for (int i = 0; i < a.elements().size(); i++) {
@@ -1182,17 +1186,16 @@ public final class ReportReader {
   }
 
   /**
-   * {@code requiredExtensions} of a profile, policy or request (§2.2, §4.1): each entry is {@code
+   * {@code requiredExtensions} of a profile, policy or request (§2.2, §4.1): when present it is
+   * non-empty ({@code EMPTY_ARRAY}, §4.1 decided in off-specification#11); each entry is {@code
    * UNSUPPORTED_EXTENSION}, must be an absolute URI string and unique ({@code DUPLICATE_ENTRY}).
-   *
-   * @param nonEmpty report {@code EMPTY_ARRAY} for {@code []} (profiles, §5.1)
    */
-  @Nullable List<String> extensionDeclarations(JsonObject o, String pointer, boolean nonEmpty) {
+  @Nullable List<String> extensionDeclarations(JsonObject o, String pointer) {
     return list(
         o,
         pointer,
         "requiredExtensions",
-        nonEmpty,
+        true,
         true,
         (r, e, p) -> {
           // §2.2: off-core supports no extension

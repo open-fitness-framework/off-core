@@ -23,9 +23,9 @@ import org.openfitnessframework.off.core.model.internal.ReportReader;
  * <p>Violation codes of {@link #read} and {@link Builder#build}: {@code WRONG_JSON_TYPE}, {@code
  * MISSING_MEMBER}, {@code UNKNOWN_MEMBER} (also for {@code coverage}), {@code
  * SPEC_VERSION_MISMATCH}, {@code INVALID_ENUM_VALUE} (also for another {@code type}), {@code
- * INVALID_URI}, {@code INVALID_TIMESTAMP}, {@code DUPLICATE_ENTRY}, {@code UNSUPPORTED_EXTENSION},
- * {@code UNDECLARED_EXTENSION}, and the codes of {@link AssetBinding}, {@link Scope} and {@link
- * ArtifactRef}.
+ * INVALID_URI}, {@code INVALID_TIMESTAMP}, {@code EMPTY_ARRAY} ({@code requiredExtensions}, §4.1),
+ * {@code DUPLICATE_ENTRY}, {@code UNSUPPORTED_EXTENSION}, {@code UNDECLARED_EXTENSION}, and the
+ * codes of {@link AssetBinding}, {@link Scope} and {@link ArtifactRef}.
  *
  * @param id the request identity, an absolute URI
  * @param subject the snapshot to evaluate
@@ -35,7 +35,7 @@ import org.openfitnessframework.off.core.model.internal.ReportReader;
  * @param trustPolicy the pinned trust policy
  * @param evaluatedAt the evaluation instant
  * @param reportResources the pinned report bytes, may be empty, duplicates allowed
- * @param requiredExtensions the extension declarations; {@code null} if absent
+ * @param requiredExtensions the extension declarations; {@code null} if absent, otherwise non-empty
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §9</a>
  */
 public record EvaluationRequest(

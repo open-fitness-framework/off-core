@@ -236,7 +236,7 @@ public final class TypedValues {
       case DECIMAL -> isDecimal(value);
       case INTEGER -> INTEGER.matcher(value).matches();
       case STRING -> true;
-      // iri limited to absolute ASCII URIs until off-specification#8 is decided:
+      // §4.2: iri values are absolute ASCII URIs, decided in off-specification#8:
       // https://github.com/open-fitness-framework/off-specification/issues/8
       case IRI -> Uris.isAbsolute(value);
     };

@@ -77,7 +77,7 @@ public final class PolicyReader {
         r.list(o, pointer, "trustedIssuers", true, false, PolicyReader::readIssuer);
     uniqueIssuersAndKeys(r, o, pointer);
     ProfileReader.Constraints c = ProfileReader.constraints(r, o, pointer, declared);
-    List<String> requiredExtensions = r.extensionDeclarations(o, pointer, false);
+    List<String> requiredExtensions = r.extensionDeclarations(o, pointer);
     for (String member : List.of("allowNoCredentialStatus", "maxStatusAgeSeconds")) {
       // §8.3: extension E4 fields are not validated further
       if (o.members().containsKey(member) && !declared.contains(Extensions.E4)) {

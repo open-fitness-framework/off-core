@@ -5,9 +5,8 @@ import java.util.Optional;
 /**
  * The reason of an {@code earl:cantTell} test result (OFF 0.3 §6.3).
  *
- * <p>Interim behaviour until <a
- * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>
- * is decided: only these two values are allowed, and only with {@code earl:cantTell}.
+ * <p>Only these two values are allowed, and only with {@code earl:cantTell} (§6.3, decided in <a
+ * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>).
  *
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §6.3</a>
  */

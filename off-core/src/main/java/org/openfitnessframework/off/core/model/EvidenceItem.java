@@ -19,8 +19,8 @@ import org.openfitnessframework.off.core.model.internal.ReportWriter;
  * @param id local identifier, unique among the evidence items of the report
  * @param resource the pinned artifact
  * @param href HTTPS retrieval location
- * @param mediaType media type {@code type/subtype} with optional parameters (syntax only, interim
- *     behaviour of off-specification#11)
+ * @param mediaType media type {@code type/subtype} with optional parameters (syntax only, §6.4,
+ *     decided in off-specification#11)
  * @param role the role
  * @param description optional human-readable description
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §6.4</a>

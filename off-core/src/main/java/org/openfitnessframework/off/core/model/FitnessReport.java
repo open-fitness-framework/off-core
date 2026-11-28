@@ -17,8 +17,9 @@ import org.openfitnessframework.off.core.model.internal.ReportWriter;
  * The report body {@code offReport} of a fitness report credential (OFF 0.3 §6.2).
  *
  * <p>{@code specVersion} is always {@value org.openfitnessframework.off.core.OffCore#SPEC_VERSION}
- * and not stored. {@code requiredExtensions} keeps the difference between absent ({@code null}) and
- * {@code []}; a valid report never declares an extension, as off-core supports none (§2.2).
+ * and not stored. {@code requiredExtensions} is omitted when no extension is needed and, when
+ * present, non-empty (§4.1, decided in off-specification#11); a valid report never declares an
+ * extension, as off-core supports none (§2.2), so it is always {@code null} in a valid model.
  *
  * <p>Violation codes of {@link #read} and {@link Builder#build}: {@code WRONG_JSON_TYPE}, {@code
  * MISSING_MEMBER}, {@code UNKNOWN_MEMBER}, {@code SPEC_VERSION_MISMATCH}, {@code
@@ -35,7 +36,7 @@ import org.openfitnessframework.off.core.model.internal.ReportWriter;
  * @param assessment the assessment
  * @param assertions the records, at least one
  * @param evidence the evidence items, may be empty
- * @param requiredExtensions the extension declarations; {@code null} if absent, otherwise empty
+ * @param requiredExtensions the extension declarations; {@code null} if absent, otherwise non-empty
  * @param corrects optional {@code id} of an earlier report this report corrects, an HTTPS URI
  *     without fragment
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §6.2</a>
