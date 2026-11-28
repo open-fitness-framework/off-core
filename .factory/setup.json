@@ -7,6 +7,8 @@
     "format": "./mvnw -B -q spotless:check",
     "lint": "./mvnw -B -q -DskipTests compile test-compile",
     "test": "./mvnw -B test",
-    "build": "./mvnw -B verify"
+    "build": "./mvnw -B verify",
+    "workflows": ".github/scripts/actionlint",
+    "reproducible": ".github/scripts/check-reproducible"
   }
 }

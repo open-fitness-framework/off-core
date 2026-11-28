@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Proves that the off-core JAR is reproducible: the committed sources (HEAD) are
+# exported into two separate temporary folders, off-core is packaged in each,
+# and the two JARs must be byte-identical (same SHA-256).
+#
+#   .github/scripts/check-reproducible
+set -euo pipefail
+
+ROOT=$(git rev-parse --show-toplevel)
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+
+build() {
+  local dir="$WORK/$1"
+  mkdir -p "$dir"
+  git -C "$ROOT" archive --format=tar HEAD | tar -x -C "$dir"
+  (cd "$dir" && ./mvnw -B -q -DskipTests -Djacoco.skip=true -pl off-core -am package)
+}
+
+build a
+build b
+
+shopt -s nullglob
+jars_a=("$WORK"/a/off-core/target/off-core-*.jar)
+if [ ${#jars_a[@]} -eq 0 ]; then
+  echo "check-reproducible: no off-core JAR was built" >&2
+  exit 1
+fi
+
+failed=0
+for jar_a in "${jars_a[@]}"; do
+  name=$(basename "$jar_a")
+  jar_b="$WORK/b/off-core/target/$name"
+  sha_a=$(sha256sum "$jar_a" | cut -d' ' -f1)
+  sha_b=$( [ -f "$jar_b" ] && sha256sum "$jar_b" | cut -d' ' -f1 || echo missing)
+  if [ "$sha_a" = "$sha_b" ]; then
+    echo "reproducible: $name $sha_a"
+  else
+    echo "NOT reproducible: $name build 1 $sha_a, build 2 $sha_b" >&2
+    failed=1
+  fi
+done
+exit $failed
