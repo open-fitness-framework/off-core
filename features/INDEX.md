@@ -6,7 +6,7 @@ Next free ID: PROJ-15
 
 | ID | Feature | Type | Status | Folder |
 |----|---------|------|--------|--------|
-| PROJ-1 | Conventions check | Platform | Planned | [PROJ-1-conventions-check](PROJ-1-conventions-check/) |
+| PROJ-1 | Conventions check | Platform | In Review | [PROJ-1-conventions-check](PROJ-1-conventions-check/) |
 | PROJ-2 | CI (Maven, Java 21 and 25) | Platform | Planned | [PROJ-2-ci-test](PROJ-2-ci-test/) |
 | PROJ-3 | Strict JSON parsing, typed values, timestamps | Product | Roadmap | |
 | PROJ-4 | Model types and validation of all OFF objects | Product | Roadmap | |
