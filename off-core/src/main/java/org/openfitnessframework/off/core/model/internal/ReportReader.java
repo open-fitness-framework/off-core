@@ -689,11 +689,16 @@ public final class ReportReader {
       }
     }
     TypedValue value = null;
-    if (checkValue) {
-      Validation<TypedValue> v =
-          TypedValues.parse(Objects.requireNonNull(o.members().get("value")), at(pointer, "value"));
-      addAll(v);
-      value = v.isValid() ? v.value() : null;
+    JsonValue valueNode = o.members().get("value");
+    if (checkValue && valueNode != null) {
+      if (valueNode instanceof JsonObject) {
+        Validation<TypedValue> v = TypedValues.parse(valueNode, at(pointer, "value"));
+        addAll(v);
+        value = v.isValid() ? v.value() : null;
+      } else {
+        // AC-9: the JSON type comes first, also for null
+        wrongType(at(pointer, "value"), "a typed value object", valueNode);
+      }
     }
 
     List<String> evidence = new ArrayList<>();
@@ -850,10 +855,11 @@ public final class ReportReader {
     Assessment assessment = child(o, pointer, "assessment", ReportReader::readAssessment);
 
     // evidence first: records resolve their references against these IDs
+    // without an evidence array, references cannot be resolved (the array is reported instead)
     List<EvidenceItem> evidence = new ArrayList<>();
-    Set<String> evidenceIds = new HashSet<>();
     JsonArray evidenceNode = array(o, pointer, "evidence");
-    if (evidenceNode != null) {
+    Set<String> evidenceIds = evidenceNode == null ? null : new HashSet<>();
+    if (evidenceNode != null && evidenceIds != null) {
       String evidencePointer = at(pointer, "evidence");
       for (int i = 0; i < evidenceNode.elements().size(); i++) {
         JsonValue item = evidenceNode.elements().get(i);

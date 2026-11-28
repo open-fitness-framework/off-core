@@ -186,6 +186,8 @@ class AssertionRecordTest {
     assertRecord(
         with(measurement(), "/value", "{\"type\": \"decimal\", \"value\": \"1\"}"),
         v(INVALID_TYPED_VALUE, "/value"));
+    assertRecord(with(measurement(), "/value", "null"), v(WRONG_JSON_TYPE, "/value"));
+    assertRecord(with(measurement(), "/value", "\"0.987\""), v(WRONG_JSON_TYPE, "/value"));
     JsonValue bool = with(measurement(), "/value", "{\"type\": \"boolean\", \"value\": false}");
     assertThat(AssertionRecord.read(bool).value().toJson()).isEqualTo(bool);
   }
