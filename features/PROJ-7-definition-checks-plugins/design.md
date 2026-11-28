@@ -60,3 +60,11 @@ No. Library feature without storage, service or network.
 - **Pointers relative to the record or requirement, sorted as strings** | **Alternative:** pointers into the whole report | **Trade-off:** a record check does not know the record's index in the report; PROJ-10 prefixes them when it builds traces (2026-11-28)
 - **Only fragment `$ref`s are resolvable** | **Alternative:** also allow references to an embedded `$id` | **Trade-off:** stricter than necessary for rare schemas, but trivially offline and deterministic; a schema author can always use `#/$defs/…` (2026-11-28)
 - **§7.3 definition as own fixture** | **Alternative:** the published Appendix document | **Trade-off:** the appendix digest has no published document to pin, as noted in the review (2026-11-28)
+
+## Implementation notes
+- Built as planned: exported package `definition` (`SupportedDefinitions`, `SupportedDefinition`, `DefinitionEntry`, `DefinitionDeclaration`, `DefinitionPlugin`, `ReportContext`, `RecordCheck`, `CheckedProfile`, `DefinitionReasonCodes`) and `definition.internal` (`CompiledSchema`, `SchemaReferences`, `Pointers`). `SchemaCheck.toJackson` is now public so both packages share one conversion.
+- 11 new `ViolationCode`s (59 in total): `NOT_FOUND`, `DEFINITION_ID_MISMATCH`, `PLUGIN_MISMATCH`, `UNRESOLVABLE_SCHEMA_REFERENCE`, `KIND_MISMATCH`, `SCHEMA_VIOLATION`, `VALUE_TYPE_MISMATCH`, `OUT_OF_RANGE`, `MISSING_REQUIRED_DETAIL`, `PLUGIN_FAILURE`, `INCONCLUSIVE`.
+- A `parameterSchema` that passes the PROJ-15 metaschema check but that networknt cannot compile (e.g. `"pattern": "["`) is reported as `INVALID_SCHEMA` at build time.
+- A networknt registry is created per compiled schema (no shared cache, so no global mutable state); messages use `Locale.ENGLISH`, paths are taken element by element from networknt's `NodePath`.
+- Within one entry or one requirement, violations are ordered by pointer, then code, then message; entries and requirements keep list order (so `/10` follows `/9`).
+- The §7.3 plug-in and its fixture definition live in the test sources (`HeightCompletenessPlugin`).

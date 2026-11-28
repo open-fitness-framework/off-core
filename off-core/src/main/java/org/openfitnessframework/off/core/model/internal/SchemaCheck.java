@@ -35,7 +35,7 @@ import tools.jackson.databind.node.ObjectNode;
  * loader is built with remote fetching off, so the metaschema itself is read from the classpath and
  * no network access happens.
  */
-final class SchemaCheck {
+public final class SchemaCheck {
 
   /** The identifier of the draft 2020-12 metaschema. */
   static final String METASCHEMA = SpecificationVersion.DRAFT_2020_12.getDialectId();
@@ -99,6 +99,22 @@ final class SchemaCheck {
             + first.getSchemaLocation()
             + ")"
             + (errors.size() > 1 ? ", " + (errors.size() - 1) + " more problem(s)" : ""));
+  }
+
+  /**
+   * Converts a JSON tree to a Jackson tree for networknt, exactly (numbers as {@code BigInteger} or
+   * {@code BigDecimal}).
+   *
+   * @param value the JSON tree
+   * @return the Jackson tree, or {@code null} if the tree is nested deeper than the default reader
+   *     depth limit
+   */
+  public static @Nullable JsonNode toJackson(JsonValue value) {
+    try {
+      return toJackson(value, 0);
+    } catch (TooDeep e) {
+      return null;
+    }
   }
 
   /** Signals a tree deeper than the default reader depth limit. */
