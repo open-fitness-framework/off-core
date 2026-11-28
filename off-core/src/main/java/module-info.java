@@ -5,7 +5,9 @@
  * org.openfitnessframework.off.core.OffCore#SPEC_VERSION}.
  */
 module org.openfitnessframework.off.core {
-  requires static org.jspecify;
+  requires static transitive org.jspecify;
 
   exports org.openfitnessframework.off.core;
+  exports org.openfitnessframework.off.core.json;
+  exports org.openfitnessframework.off.core.value;
 }
