@@ -1,0 +1,5 @@
+# Changes to pipelines, build and factory configuration need review by the project owner.
+/.github/       @thorsten-reitz
+/.factory/      @thorsten-reitz
+/.mvn/          @thorsten-reitz
+/pom.xml        @thorsten-reitz
