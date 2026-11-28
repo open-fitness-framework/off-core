@@ -15,4 +15,5 @@ module org.openfitnessframework.off.core {
   exports org.openfitnessframework.off.core.model;
   exports org.openfitnessframework.off.core.canon;
   exports org.openfitnessframework.off.core.resolve;
+  exports org.openfitnessframework.off.core.jose;
 }
