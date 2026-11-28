@@ -206,7 +206,34 @@ public enum ViolationCode {
    * absolute, with a {@code .}, {@code ..} or empty segment, a backslash, a drive letter or a colon
    * (off-core index format, not defined by the specification). Maps to {@code INVALID_VALUE}.
    */
-  INVALID_PATH("INVALID_VALUE");
+  INVALID_PATH("INVALID_VALUE"),
+  /**
+   * The bytes are not a JWS Compact Serialization: not exactly three non-empty parts separated by
+   * {@code .}, or a part is not canonical base64url without padding (§8.1). Maps to {@code
+   * INVALID_SIGNATURE}.
+   */
+  MALFORMED_JWS("INVALID_SIGNATURE"),
+  /**
+   * The protected header is not strict JSON, does not have exactly the members {@code alg}, {@code
+   * typ}, {@code cty} and {@code kid}, or has a wrong {@code typ}, {@code cty} or {@code kid}
+   * (§8.1). Maps to {@code INVALID_SIGNATURE}.
+   */
+  INVALID_HEADER("INVALID_SIGNATURE"),
+  /**
+   * The header {@code alg} is not exactly {@code ES256} (§8.1). Maps to {@code INVALID_SIGNATURE}.
+   */
+  UNSUPPORTED_ALGORITHM("INVALID_SIGNATURE"),
+  /**
+   * The key lookup knows no key for the issuer, {@code kid} and {@code alg} of the report (§8.1).
+   * Maps to {@code UNTRUSTED_ISSUER}.
+   */
+  UNKNOWN_KEY("UNTRUSTED_ISSUER"),
+  /**
+   * The signature is not 64 bytes R‖S, R or S is not in 1 … n−1, or it does not verify with ES256
+   * over the original bytes {@code header-b64 "." payload-b64} (§6.1, §8.1). Maps to {@code
+   * INVALID_SIGNATURE}.
+   */
+  INVALID_SIGNATURE("INVALID_SIGNATURE");
 
   private final @Nullable String specReasonCode;
 
