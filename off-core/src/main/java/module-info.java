@@ -1,0 +1,11 @@
+/**
+ * OFF Core: the shared foundation of the Open Fitness Framework (OFF) reference implementation.
+ *
+ * <p>Implements the OFF core of specification {@value
+ * org.openfitnessframework.off.core.OffCore#SPEC_VERSION}.
+ */
+module org.openfitnessframework.off.core {
+  requires static org.jspecify;
+
+  exports org.openfitnessframework.off.core;
+}

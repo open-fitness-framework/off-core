@@ -14,4 +14,6 @@ off-core provides:
 
 off-core contains no network code and no domain-specific checks. The first version covers the OFF core; objects that declare an extension are rejected with UNSUPPORTED_EXTENSION.
 
+**License:** [Apache License 2.0](LICENSE).
+
 **Status:** not yet implemented. See the [briefing](docs/briefing.md) for the planned scope.
