@@ -63,3 +63,11 @@ No. Library feature without storage, service or network.
 - **`credentialSubject.id`, `@context`, `type` not stored** | **Alternative:** store them as fields | **Trade-off:** a valid model can only have one value for them, so storing them would only allow inconsistent objects (2026-11-28)
 - **Shared types in `model`, not `canon`** | **Alternative:** put `ArtifactRef` into `canon` as listed in the stack | **Trade-off:** PROJ-4 needs `ArtifactRef` now; PROJ-5 adds digest computation in `canon` on top of this type (2026-11-28)
 - **`UNSUPPORTED_EXTENSION` also for non-string entries** | **Alternative:** only `WRONG_JSON_TYPE` | **Trade-off:** AC-35 says "each entry"; the extra code costs nothing and keeps the report rejected for the right reason (2026-11-28)
+
+## Implementation
+- Built as planned in `org.openfitnessframework.off.core.model` (exported) and `model.internal` (not exported): 12 model records, 9 enums, `Extensions`; `ReportReader`, `ReportWriter`, `MediaTypes`, `DocumentOrder`. 20 new codes in `ViolationCode`.
+- Entry points: `read(JsonValue)` on every type, `read(byte[])` / `read(byte[], JsonLimits)` on `FitnessReportCredential` and `FitnessReport`, `toJson()` on every type, `builder()` for the six larger types and `of(...)` for `Digest` (also `sha256`), `ArtifactRef`, `Tool`, `TestResult`; constants `Scope.WHOLE`, `Coverage.COMPLETE`.
+- A builder's JSON has its members in specification order; violations are therefore in the order of that tree. Reading the same members in another order gives the same codes and pointers, possibly in another order (document order).
+- Detail: if `evidence` is missing or not an array, record references are not resolved (only the missing or wrong `evidence` member is reported), to avoid follow-up errors.
+- The Appendix A.2 payload is a test fixture (`src/test/resources/spec/a2-report-credential.json`), copied unchanged from the specification.
+- The PROJ-3 mapping test now checks only the PROJ-3 codes; the PROJ-4 codes have their own test, and a test checks that both together are all codes.

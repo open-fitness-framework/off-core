@@ -106,9 +106,8 @@ class ValidationTest {
             Map.entry(ViolationCode.HTTPS_REQUIRED, Optional.empty()),
             Map.entry(ViolationCode.INVALID_LOCAL_ID, Optional.empty()),
             Map.entry(ViolationCode.SPEC_VERSION_MISMATCH, Optional.empty()));
-    assertThat(ViolationCode.values()).hasSize(expected.size());
-    for (ViolationCode code : ViolationCode.values()) {
-      assertThat(code.specReasonCode()).as(code.name()).isEqualTo(expected.get(code));
-    }
+    // the codes of later features are checked in their own tests (PROJ-4: ViolationCodeMappingTest)
+    expected.forEach(
+        (code, reason) -> assertThat(code.specReasonCode()).as(code.name()).isEqualTo(reason));
   }
 }
