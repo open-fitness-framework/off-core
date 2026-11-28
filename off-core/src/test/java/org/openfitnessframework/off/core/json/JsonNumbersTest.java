@@ -68,4 +68,16 @@ class JsonNumbersTest {
     assertThat(JsonNumbers.checkIntegerOnly(json("1.5"), "").violations().get(0).pointer())
         .isEmpty();
   }
+
+  @Test
+  @DisplayName("§4.1 AC-14: deeply nested subtrees are checked without stack overflow")
+  void deepSubtree() {
+    JsonLimits limits = JsonLimits.DEFAULTS.withMaxDepth(100_000);
+    JsonValue deep =
+        OffJson.parse(("[".repeat(50_000) + "1.0" + "]".repeat(50_000)).getBytes(UTF_8), limits)
+            .value();
+    Validation<JsonValue> result = JsonNumbers.checkIntegerOnly(deep, "");
+    assertThat(result.violations()).hasSize(1);
+    assertThat(result.violations().get(0).pointer().equals("/0".repeat(50_000))).isTrue();
+  }
 }

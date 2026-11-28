@@ -155,6 +155,16 @@ class OffJsonTest {
     }
 
     @Test
+    @org.junit.jupiter.api.Timeout(10)
+    @DisplayName("§4.1 AC-5: 100,000 duplicates on one line are reported in linear time")
+    void manyDuplicates() {
+      Validation<JsonValue> result = parse("{" + "\"a\":1,".repeat(99_999) + "\"a\":1}");
+      assertThat(result.violations()).hasSize(99_999);
+      assertThat(result.violations().get(99_998).sourcePosition())
+          .contains(new SourcePosition(599_995, 1, 599_996));
+    }
+
+    @Test
     @DisplayName("§4.1 EC-3: names that differ only in escaping are duplicates")
     void escapedDuplicates() {
       Violation v = single(parse("{\"a\": 1, \"\\u0061\": 2}"));
