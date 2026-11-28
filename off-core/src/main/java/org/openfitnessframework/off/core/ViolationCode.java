@@ -57,7 +57,102 @@ public enum ViolationCode {
   /** A local identifier does not match {@code [A-Za-z][A-Za-z0-9_-]*} (§4.1). Context-dependent. */
   INVALID_LOCAL_ID(null),
   /** {@code specVersion} is not exactly {@code 0.3-draft} (§4.1). Context-dependent. */
-  SPEC_VERSION_MISMATCH(null);
+  SPEC_VERSION_MISMATCH(null),
+  /**
+   * A required member of an OFF object is missing (§4.3–§6.4). Maps to {@code INVALID_VALUE}
+   * (provisional, off-specification#11).
+   */
+  MISSING_MEMBER("INVALID_VALUE"),
+  /**
+   * An OFF object contains a member the specification does not define for it (§4.1, interim
+   * behaviour of off-specification#10). Maps to {@code INVALID_VALUE} (provisional).
+   */
+  UNKNOWN_MEMBER("INVALID_VALUE"),
+  /**
+   * A member has the wrong JSON type, including {@code null} (§4.1). Maps to {@code INVALID_VALUE}
+   * (provisional).
+   */
+  WRONG_JSON_TYPE("INVALID_VALUE"),
+  /**
+   * An enumerated member is not exactly one of the specified strings (§4.1). Maps to {@code
+   * INVALID_VALUE} (provisional).
+   */
+  INVALID_ENUM_VALUE("INVALID_VALUE"),
+  /** A required non-empty array is empty (§6.2). Maps to {@code INVALID_VALUE} (provisional). */
+  EMPTY_ARRAY("INVALID_VALUE"),
+  /**
+   * A local identifier occurs twice in its namespace (§4.1). Maps to {@code INVALID_VALUE}
+   * (provisional).
+   */
+  DUPLICATE_LOCAL_ID("INVALID_VALUE"),
+  /**
+   * A record names an evidence ID that the report does not contain (§6.3). Maps to {@code
+   * INVALID_VALUE} (provisional).
+   */
+  UNRESOLVED_EVIDENCE_REF("INVALID_VALUE"),
+  /**
+   * A record does not have the members its kind requires or has members its kind forbids (§6.3).
+   * Maps to {@code INVALID_VALUE} (provisional).
+   */
+  RECORD_FORM_MISMATCH("INVALID_VALUE"),
+  /**
+   * An automatic or semi-automatic assessment names no tool (§6.2). Maps to {@code INVALID_VALUE}
+   * (provisional).
+   */
+  TOOL_REQUIRED("INVALID_VALUE"),
+  /**
+   * {@code @context} is not the fixed value of §6.1. Maps to {@code INVALID_VALUE} (provisional).
+   */
+  INVALID_CONTEXT("INVALID_VALUE"),
+  /**
+   * {@code type} is not {@code ["VerifiableCredential", "OffFitnessReportCredential"]} (§6.1). Maps
+   * to {@code INVALID_VALUE} (provisional).
+   */
+  INVALID_CREDENTIAL_TYPE("INVALID_VALUE"),
+  /**
+   * {@code credentialSubject.id} differs from {@code subject.snapshotId} (§6.1). Maps to {@code
+   * INVALID_VALUE} (provisional).
+   */
+  SUBJECT_ID_MISMATCH("INVALID_VALUE"),
+  /**
+   * A digest object does not have algorithm {@code sha-256} and 64 lowercase hexadecimal characters
+   * (§4.3). Maps to {@code INVALID_VALUE} (provisional).
+   */
+  INVALID_DIGEST("INVALID_VALUE"),
+  /**
+   * A report identifier contains a fragment (§6.1, §6.2). Maps to {@code INVALID_VALUE}
+   * (provisional).
+   */
+  FRAGMENT_NOT_ALLOWED("INVALID_VALUE"),
+  /**
+   * A {@code mediaType} is not {@code type/subtype} with optional parameters (§6.4). Maps to {@code
+   * INVALID_VALUE} (provisional).
+   */
+  INVALID_MEDIA_TYPE("INVALID_VALUE"),
+  /**
+   * A value breaks a rule not covered by a more specific code, e.g. an empty tool {@code version}
+   * or a disallowed {@code result.reason} (§6.2, §6.3). Maps to {@code INVALID_VALUE}.
+   */
+  INVALID_VALUE("INVALID_VALUE"),
+  /**
+   * {@code requiredExtensions} lists the same extension twice (§2.2). Maps to {@code INVALID_VALUE}
+   * (provisional).
+   */
+  DUPLICATE_EXTENSION("INVALID_VALUE"),
+  /**
+   * An extension field is used without its declaration in {@code requiredExtensions} (§2.2). Maps
+   * to {@code INVALID_VALUE} (provisional).
+   */
+  UNDECLARED_EXTENSION("INVALID_VALUE"),
+  /**
+   * {@code validUntil} is not later than {@code validFrom} (§6.1). Maps to {@code INVALID_TIME}.
+   */
+  VALIDITY_ORDER("INVALID_TIME"),
+  /**
+   * A declared extension is not supported; off-core supports none (§2.2). Maps to {@code
+   * UNSUPPORTED_EXTENSION}.
+   */
+  UNSUPPORTED_EXTENSION("UNSUPPORTED_EXTENSION");
 
   private final @Nullable String specReasonCode;
 
