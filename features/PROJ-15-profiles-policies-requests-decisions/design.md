@@ -81,3 +81,9 @@ The public key in Appendix A.3 is not on P-256 (y² ≠ x³ − 3x + b mod p), l
 - **`[]` accepted for `requiredExtensions` in policy and request** | **Alternative:** `EMPTY_ARRAY` as in profiles | **Trade-off:** the spec only makes profiles stricter (AC-14, EC-15); policy and request keep the PROJ-4 convention (2026-11-28)
 - **`parameterSchema` non-object is `WRONG_JSON_TYPE`** | **Alternative:** `INVALID_SCHEMA` | **Trade-off:** JSON type before content, as for every other member (AC-4) (2026-11-28)
 - **`kind` of a definition reuses `RecordKind`** | **Alternative:** a separate enum | **Trade-off:** the same two values; PROJ-7 compares record and definition kind directly (2026-11-28)
+
+## Implementation
+- Built as planned: 19 records and 6 enums in `model`; `ProfileReader`, `DefinitionReader`, `PolicyReader`, `DecisionReader`, `SchemaCheck`, `ArtifactWriter` in `model.internal`. 7 new codes in `ViolationCode`.
+- networknt is added with `jackson-dataformat-yaml` excluded (off-core reads only JSON). slf4j-api comes along; without a provider it prints one warning and logs nothing.
+- The decision builder writes an unset `result` as JSON `null` (the member is required and nullable), so a builder can never produce `MISSING_MEMBER` for it.
+- Fixtures: `src/test/resources/spec/a1-profile.json`, `a3-trust-policy.json` (unchanged, off the curve), `a3-trust-policy-on-curve-key.json` (only `x`/`y` replaced), `a4-request.json`, `a5-decision.json`, copied from the specification.
