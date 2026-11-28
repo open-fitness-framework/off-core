@@ -1,0 +1,11 @@
+{
+  "warning": "TEST ONLY – never use in production. Published test key of off-core (PROJ-6), the \"wrong key\" pair; see off-specification#17.",
+  "kid": "https://validator.example/issuer/keys/test-2",
+  "jwk": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "Tk9FtZx87vUaj3vFh2YS5PsjeBhutbJ70k4PjZXJDyc",
+    "y": "dXiSY0ElzmNesi83YhfhWHFbu_cQxFJWXEX2uBaCWXM",
+    "d": "v2OAjmLxj8OqPg_KFrbXwuzFJkCXGLQqLg31kctZmsk"
+  }
+}
