@@ -37,7 +37,7 @@
 - [ ] AC-7: Given a requirement and the applicable reports of the inventory, then a record matches when its `definition` equals the requirement's `statement.definition` (same `id` and digest) and its `parameters` are JCS-equal to `statement.parameters`.
 - [ ] AC-8: Given a record with the same `definition` but other `parameters`, then it is listed in the requirement's `excludedTrace` with `PARAMETERS_MISMATCH`, unless it exactly matches another requirement of the same profile; records with another `definition` are not listed.
 - [ ] AC-9: Given a requirement whose definition is not supported (PROJ-7), then its outcome is `UNKNOWN` with reasons `["UNSUPPORTED_DEFINITION"]`, and its matching records are listed in `excludedTrace` with `UNSUPPORTED_DEFINITION`; no admission or comparison happens for it.
-- [ ] AC-10: Given a report excluded or quarantined by PROJ-9, then it is listed once in the `excludedTrace` of every requirement, without `assertion`, with all its PROJ-9 reasons; `report` is the payload `id` if the report was authenticated, otherwise the `id` of its `ArtifactRef`.
+- [ ] AC-10: Given a report excluded or quarantined by PROJ-9, then it is listed once, without `assertion` and with all its PROJ-9 reasons, in the `excludedTrace` of the **affected** requirements (§11): if the report was authenticated, the requirements whose `statement.definition` equals the `definition` of at least one of its records; if it was not authenticated (its content cannot be trusted), every requirement. `report` is the payload `id` if the report was authenticated, otherwise the `id` of its `ArtifactRef`.
 - [ ] AC-11: Given duplicates (PROJ-9), then they appear in no trace, and `limitations` contains "Report <ArtifactRef id> is a duplicate of <ArtifactRef id> and was counted once." for each.
 - [ ] AC-12: Given applicable reports with no record matching any requirement (neither exact nor `PARAMETERS_MISMATCH`), then they appear in no trace, and `limitations` contains "<N> submitted report(s) contained no record for any requirement." once.
 
@@ -73,8 +73,8 @@
 - EC-3: Two admitted measurements 0.99 and 0.985 against `gte 0.98` → both PASS → `PASS` (differing values that both satisfy do not conflict).
 - EC-4: Admitted `earl:untested` and an excluded stale `earl:passed` → `UNKNOWN` with `["NO_ADMISSIBLE_EVIDENCE", "NOT_EXECUTED"]`; the stale record in `excludedTrace` with `STALE_ASSESSMENT`.
 - EC-5: Record matching requirement A exactly and having the same definition as requirement B with other parameters → listed for A only (no `PARAMETERS_MISMATCH` at B).
-- EC-6: Report excluded with `INVALID_SIGNATURE` and a profile with three requirements → the report appears in all three `excludedTrace`s.
-- EC-7: Quarantined variants → each listed in every `excludedTrace` with `REPORT_ID_EQUIVOCATION` (and their other reasons).
+- EC-6: Report excluded with `INVALID_SIGNATURE` and a profile with three requirements → the report appears in all three `excludedTrace`s (not authenticated). A report excluded with `SUBJECT_MISMATCH` whose records use only the definitions of two of the three requirements → it appears in those two `excludedTrace`s only (guide *Checking INSPIRE conformity of a road network*, decision for snapshot 2).
+- EC-7: Quarantined variants → each listed with `REPORT_ID_EQUIVOCATION` (and their other reasons) in the `excludedTrace` of the requirements its records' definitions affect.
 - EC-8: A record excluded for `UNAUTHORIZED_DEFINITION` and `STALE_ASSESSMENT` → both reasons, in that order.
 - EC-9: `decidedAt` equal to `evaluatedAt` → valid.
 - EC-10: Profile with a requirement whose effective methods are unsatisfiable → that requirement `UNKNOWN`, its records excluded with `METHOD_NOT_ALLOWED`, and a limitation line naming the requirement.
@@ -90,7 +90,8 @@
 ## Product Decisions
 - `Evaluator` is configured once (resolver, authorized policies, supported definitions, limits, identity); `evaluate` takes the request as `ArtifactRef`, plus `decisionId` and `decidedAt` from the caller; no clock, no generated ids (2026-11-28).
 - `decidedAt` before `evaluatedAt` is a caller error (`IllegalArgumentException`), not an evaluation error (2026-11-28).
-- Reports excluded before matching appear in every requirement's `excludedTrace` without `assertion`; duplicates and reports without matching records are accounted for in `limitations` (2026-11-28).
+- Reports excluded before matching appear in the `excludedTrace` of the affected requirements without `assertion`; duplicates and reports without matching records are accounted for in `limitations` (2026-11-28).
+- Revision 2026-11-28: "affected" means, for an authenticated report, the requirements whose definition one of its records uses, and for an unauthenticated report, every requirement. Previously every requirement in all cases; changed to match the specification's INSPIRE guide (decision for snapshot 2), which §11 allows. AC-10, EC-6 and EC-7 revised, IDs unchanged (2026-11-28).
 - Admission collects all reasons from authorization, definition checks and constraints; non-decisive outcomes are distinct exclusion reasons; a comparison error never becomes `FAIL` (2026-11-28).
 - `UNKNOWN` reasons are `NO_ADMISSIBLE_EVIDENCE` plus the distinct non-decisive reasons of admitted records; exclusion reasons stay in the trace (2026-11-28).
 - `limitations` has two fixed lines (no discovery, no revocation channel) plus unsatisfiable constraints, duplicates and irrelevant reports, in a fixed order (2026-11-28).

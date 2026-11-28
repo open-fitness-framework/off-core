@@ -220,7 +220,90 @@ public enum ViolationCode {
    * absolute, with a {@code .}, {@code ..} or empty segment, a backslash, a drive letter or a colon
    * (off-core index format, not defined by the specification). Maps to {@code INVALID_VALUE}.
    */
-  INVALID_PATH("INVALID_VALUE");
+  INVALID_PATH("INVALID_VALUE"),
+  /**
+   * The bytes are not a JWS Compact Serialization: not exactly three non-empty parts separated by
+   * {@code .}, or a part is not canonical base64url without padding (§8.1). Maps to {@code
+   * INVALID_SIGNATURE}.
+   */
+  MALFORMED_JWS("INVALID_SIGNATURE"),
+  /**
+   * The protected header is not strict JSON, does not have exactly the members {@code alg}, {@code
+   * typ}, {@code cty} and {@code kid}, or has a wrong {@code typ}, {@code cty} or {@code kid}
+   * (§8.1). Maps to {@code INVALID_SIGNATURE}.
+   */
+  INVALID_HEADER("INVALID_SIGNATURE"),
+  /**
+   * The header {@code alg} is not exactly {@code ES256} (§8.1). Maps to {@code INVALID_SIGNATURE}.
+   */
+  UNSUPPORTED_ALGORITHM("INVALID_SIGNATURE"),
+  /**
+   * The key lookup knows no key for the issuer, {@code kid} and {@code alg} of the report (§8.1).
+   * Maps to {@code UNTRUSTED_ISSUER}.
+   */
+  UNKNOWN_KEY("UNTRUSTED_ISSUER"),
+  /**
+   * The signature is not 64 bytes R‖S, R or S is not in 1 … n−1, or it does not verify with ES256
+   * over the original bytes {@code header-b64 "." payload-b64} (§6.1, §8.1). Maps to {@code
+   * INVALID_SIGNATURE}.
+   */
+  INVALID_SIGNATURE("INVALID_SIGNATURE"),
+  /**
+   * An artifact was not found by any resolver while building a set of supported definitions. A
+   * configuration error of the set; context-dependent reason code.
+   */
+  NOT_FOUND(null),
+  /**
+   * The {@code id} of a supported definition document differs from the {@code id} of its {@code
+   * ArtifactRef} (§7.1). A configuration error of the supported set; no spec reason code.
+   */
+  DEFINITION_ID_MISMATCH(null),
+  /**
+   * A definition plug-in declares another {@code ArtifactRef} than its entry. A configuration error
+   * of the supported set; no spec reason code.
+   */
+  PLUGIN_MISMATCH(null),
+  /**
+   * A {@code parameterSchema} contains a {@code $ref}, {@code $dynamicRef} or {@code $schema} that
+   * cannot be resolved inside the schema itself; off-core never loads remote resources (§7.1). A
+   * configuration error of the supported set; no spec reason code.
+   */
+  UNRESOLVABLE_SCHEMA_REFERENCE(null),
+  /**
+   * A record's {@code kind} differs from its definition's {@code kind} (§6.3, §7.1). Maps to {@code
+   * INVALID_VALUE} for records; for a requirement the profile is invalid ({@code INVALID_PROFILE}).
+   */
+  KIND_MISMATCH("INVALID_VALUE"),
+  /**
+   * {@code parameters} do not satisfy the definition's {@code parameterSchema} (§5.2, §6.3, §7.1).
+   * Maps to {@code INVALID_VALUE} for records; {@code INVALID_PROFILE} for requirements.
+   */
+  SCHEMA_VIOLATION("INVALID_VALUE"),
+  /**
+   * A value's or {@code expected}'s {@code type} differs from the definition (§5.2, §6.3, §7.1).
+   * Maps to {@code INVALID_VALUE} for records; {@code INVALID_PROFILE} for requirements.
+   */
+  VALUE_TYPE_MISMATCH("INVALID_VALUE"),
+  /**
+   * A completed measurement's value lies outside the definition's inclusive {@code range} (§7.1).
+   * Maps to {@code INVALID_VALUE}.
+   */
+  OUT_OF_RANGE("INVALID_VALUE"),
+  /**
+   * A completed measurement's {@code details} lack a member named in the definition's {@code
+   * requiredDetails} (§7.1). Maps to {@code INVALID_VALUE}.
+   */
+  MISSING_REQUIRED_DETAIL("INVALID_VALUE"),
+  /**
+   * A definition plug-in threw, or returned a problem with a code or pointer it may not use. Maps
+   * to {@code EXECUTION_ERROR} for records; {@code INVALID_PROFILE} for requirements.
+   */
+  PLUGIN_FAILURE("EXECUTION_ERROR"),
+  /**
+   * A definition plug-in found a record that cannot be decided, e.g. a ratio with a zero
+   * denominator (§7.3). Only plug-ins report it. Maps to {@code INCONCLUSIVE}.
+   */
+  INCONCLUSIVE("INCONCLUSIVE");
 
   private final @Nullable String specReasonCode;
 

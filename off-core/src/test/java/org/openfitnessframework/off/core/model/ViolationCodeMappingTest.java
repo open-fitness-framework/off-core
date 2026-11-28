@@ -65,8 +65,8 @@ class ViolationCodeMappingTest {
 
   @Test
   @DisplayName(
-      "§4.1–§11 AC-6 / PROJ-15 AC-7 / PROJ-5 AC-11: PROJ-3, -4, -15 and -5 codes are all codes")
+      "§4.1–§11 AC-6 / PROJ-15 AC-7 / PROJ-5 AC-11 / PROJ-6 AC-22 / PROJ-7 AC-29: PROJ-3, -4, -15, -5, -6 and -7 codes are all codes")
   void allCodes() {
-    assertThat(ViolationCode.values()).hasSize(18 + 20 + 7 + 3);
+    assertThat(ViolationCode.values()).hasSize(18 + 20 + 7 + 3 + 5 + 11);
   }
 }
