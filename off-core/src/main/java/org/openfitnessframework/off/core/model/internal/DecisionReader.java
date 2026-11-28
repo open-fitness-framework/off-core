@@ -33,10 +33,13 @@ import org.openfitnessframework.off.core.model.Scope;
  * Structural checks of evaluation requests (§9) and fitness decisions (§11).
  *
  * <p>Only checks within one object: the request's purpose against the profile, the decision against
- * its request and the outcome semantics belong to evaluation (PROJ-9, PROJ-10). Decisions cannot
- * declare extensions, so {@code advisory} and {@code statusChecks} are {@code
- * UNSUPPORTED_EXTENSION} (<a
+ * its request and the outcome semantics belong to evaluation (PROJ-9, PROJ-10).
+ *
+ * <p>A decision has no {@code requiredExtensions}: {@code advisory} and {@code statusChecks} are
+ * extension members a decision may carry only when its request declares the extension (§11, decided
+ * in <a
  * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>).
+ * off-core supports no extension, so it rejects them with {@code UNSUPPORTED_EXTENSION}.
  */
 public final class DecisionReader {
 
@@ -87,7 +90,7 @@ public final class DecisionReader {
     // §11: duplicates in reportResources are accounted for during evaluation
     List<ArtifactRef> reportResources =
         r.list(o, pointer, "reportResources", false, false, ReportReader::readArtifactRef);
-    List<String> requiredExtensions = r.extensionDeclarations(o, pointer, false);
+    List<String> requiredExtensions = r.extensionDeclarations(o, pointer);
     if (o.members().containsKey("verificationResources") && !declared.contains(Extensions.E5)) {
       // §9.1: extension E5 field, not validated further
       r.undeclared(
@@ -203,7 +206,8 @@ public final class DecisionReader {
       }
     }
     if (o.members().containsKey("statusChecks")) {
-      // §11 / §8.3: an E4 member; a decision cannot declare extensions
+      // §11 / §8.3: an E4 member, allowed only when the request declares E4 (decided in
+      // off-specification#11); off-core supports no extension
       r.add(
           ViolationCode.UNSUPPORTED_EXTENSION,
           ReportReader.at(pointer, "statusChecks"),
@@ -309,7 +313,8 @@ public final class DecisionReader {
     List<ExcludedTraceEntry> excluded =
         r.list(o, pointer, "excludedTrace", false, false, DecisionReader::readExcluded);
     if (o.members().containsKey("advisory")) {
-      // §11 / §5.4.1: an E3 member; a decision cannot declare extensions
+      // §11 / §5.4.1: an E3 member, allowed only when the request declares E3 (decided in
+      // off-specification#11); off-core supports no extension
       r.add(
           ViolationCode.UNSUPPORTED_EXTENSION,
           ReportReader.at(pointer, "advisory"),

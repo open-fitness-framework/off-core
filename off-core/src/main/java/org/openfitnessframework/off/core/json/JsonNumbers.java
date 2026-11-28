@@ -12,10 +12,9 @@ import org.openfitnessframework.off.core.ViolationCode;
  * Checks for integer-only JSON subtrees such as {@code parameters} and {@code details} (OFF 0.3
  * §4.1).
  *
- * <p>Interim behaviour until <a
- * href="https://github.com/open-fitness-framework/off-specification/issues/9">off-specification#9</a>
- * is decided: only plain integer notation is accepted ({@code 5}, {@code -12}, {@code 0}); {@code
- * 5.0}, {@code 5e0}, {@code 0.5e1} and {@code -0} are rejected.
+ * <p>Only plain integer notation is accepted ({@code 5}, {@code -12}, {@code 0}); {@code 5.0},
+ * {@code 5e0}, {@code 0.5e1} and {@code -0} are rejected (§4.1, decided in <a
+ * href="https://github.com/open-fitness-framework/off-specification/issues/9">off-specification#9</a>).
  *
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §4.1</a>
  */

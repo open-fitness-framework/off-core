@@ -10,6 +10,11 @@ import org.jspecify.annotations.Nullable;
  * in a request or in a profile) have no fixed mapping; the caller chooses the reason code, e.g.
  * {@code INVALID_REQUEST}, {@code INVALID_PROFILE} or {@code INVALID_SIGNATURE}.
  *
+ * <p>Structural codes of OFF objects map to {@code INVALID_VALUE}, and {@code VALIDITY_ORDER} maps
+ * to {@code INVALID_TIME}: a structurally invalid report is excluded with {@code INVALID_VALUE}, or
+ * {@code INVALID_TIME} for a time field (§6.3, decided in <a
+ * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>).
+ *
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §4.1–§4.3</a>
  */
 public enum ViolationCode {
@@ -62,74 +67,79 @@ public enum ViolationCode {
   /** {@code specVersion} is not exactly {@code 0.3-draft} (§4.1). Context-dependent. */
   SPEC_VERSION_MISMATCH(null),
   /**
-   * A required member of an OFF object is missing (§4.3–§6.4). Maps to {@code INVALID_VALUE}
-   * (provisional, off-specification#11).
+   * A required member of an OFF object is missing (§4.3–§6.4). Maps to {@code INVALID_VALUE} per
+   * §6.3 (decided in off-specification#11).
    */
   MISSING_MEMBER("INVALID_VALUE"),
   /**
-   * An OFF object contains a member the specification does not define for it (§4.1, interim
-   * behaviour of off-specification#10). Maps to {@code INVALID_VALUE} (provisional).
+   * An OFF object contains a member the specification does not define for it (§4.1, decided in
+   * off-specification#10). Maps to {@code INVALID_VALUE} per §6.3 (decided in
+   * off-specification#11).
    */
   UNKNOWN_MEMBER("INVALID_VALUE"),
   /**
    * A member has the wrong JSON type, including {@code null} (§4.1). Maps to {@code INVALID_VALUE}
-   * (provisional).
+   * per §6.3 (decided in off-specification#11).
    */
   WRONG_JSON_TYPE("INVALID_VALUE"),
   /**
    * An enumerated member is not exactly one of the specified strings (§4.1). Maps to {@code
-   * INVALID_VALUE} (provisional).
+   * INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   INVALID_ENUM_VALUE("INVALID_VALUE"),
-  /** A required non-empty array is empty (§6.2). Maps to {@code INVALID_VALUE} (provisional). */
+  /**
+   * An array that must be non-empty is empty (§4.1, §6.2). Maps to {@code INVALID_VALUE} per §6.3
+   * (decided in off-specification#11).
+   */
   EMPTY_ARRAY("INVALID_VALUE"),
   /**
-   * A local identifier occurs twice in its namespace (§4.1). Maps to {@code INVALID_VALUE}
-   * (provisional).
+   * A local identifier occurs twice in its namespace (§4.1). Maps to {@code INVALID_VALUE} per §6.3
+   * (decided in off-specification#11).
    */
   DUPLICATE_LOCAL_ID("INVALID_VALUE"),
   /**
    * A record names an evidence ID that the report does not contain (§6.3). Maps to {@code
-   * INVALID_VALUE} (provisional).
+   * INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   UNRESOLVED_EVIDENCE_REF("INVALID_VALUE"),
   /**
    * A record does not have the members its kind requires or has members its kind forbids (§6.3).
-   * Maps to {@code INVALID_VALUE} (provisional).
+   * Maps to {@code INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   RECORD_FORM_MISMATCH("INVALID_VALUE"),
   /**
    * An automatic or semi-automatic assessment names no tool (§6.2). Maps to {@code INVALID_VALUE}
-   * (provisional).
+   * per §6.3 (decided in off-specification#11).
    */
   TOOL_REQUIRED("INVALID_VALUE"),
   /**
-   * {@code @context} is not the fixed value of §6.1. Maps to {@code INVALID_VALUE} (provisional).
+   * {@code @context} is not the fixed value of §6.1. Maps to {@code INVALID_VALUE} per §6.3
+   * (decided in off-specification#11).
    */
   INVALID_CONTEXT("INVALID_VALUE"),
   /**
    * {@code type} is not {@code ["VerifiableCredential", "OffFitnessReportCredential"]} (§6.1). Maps
-   * to {@code INVALID_VALUE} (provisional).
+   * to {@code INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   INVALID_CREDENTIAL_TYPE("INVALID_VALUE"),
   /**
    * {@code credentialSubject.id} differs from {@code subject.snapshotId} (§6.1). Maps to {@code
-   * INVALID_VALUE} (provisional).
+   * INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   SUBJECT_ID_MISMATCH("INVALID_VALUE"),
   /**
    * A digest object does not have algorithm {@code sha-256} and 64 lowercase hexadecimal characters
-   * (§4.3). Maps to {@code INVALID_VALUE} (provisional).
+   * (§4.3). Maps to {@code INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   INVALID_DIGEST("INVALID_VALUE"),
   /**
-   * A report identifier contains a fragment (§6.1, §6.2). Maps to {@code INVALID_VALUE}
-   * (provisional).
+   * A report identifier contains a fragment (§6.1, §6.2). Maps to {@code INVALID_VALUE} per §6.3
+   * (decided in off-specification#11).
    */
   FRAGMENT_NOT_ALLOWED("INVALID_VALUE"),
   /**
    * A {@code mediaType} is not {@code type/subtype} with optional parameters (§6.4). Maps to {@code
-   * INVALID_VALUE} (provisional).
+   * INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   INVALID_MEDIA_TYPE("INVALID_VALUE"),
   /**
@@ -139,16 +149,17 @@ public enum ViolationCode {
   INVALID_VALUE("INVALID_VALUE"),
   /**
    * {@code requiredExtensions} lists the same extension twice (§2.2). Maps to {@code INVALID_VALUE}
-   * (provisional).
+   * per §6.3 (decided in off-specification#11).
    */
   DUPLICATE_EXTENSION("INVALID_VALUE"),
   /**
    * An extension field is used without its declaration in {@code requiredExtensions} (§2.2). Maps
-   * to {@code INVALID_VALUE} (provisional).
+   * to {@code INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   UNDECLARED_EXTENSION("INVALID_VALUE"),
   /**
-   * {@code validUntil} is not later than {@code validFrom} (§6.1). Maps to {@code INVALID_TIME}.
+   * {@code validUntil} is not later than {@code validFrom} (§6.1). Maps to {@code INVALID_TIME} per
+   * §6.3 (decided in off-specification#11).
    */
   VALIDITY_ORDER("INVALID_TIME"),
   /**
@@ -158,37 +169,40 @@ public enum ViolationCode {
   UNSUPPORTED_EXTENSION("UNSUPPORTED_EXTENSION"),
   /**
    * A set-like array contains the same entry twice, or an issuer or key ID occurs twice in a trust
-   * policy (§4.1, §5.3, §8.2, §11). Maps to {@code INVALID_VALUE} (provisional).
+   * policy (§4.1, §5.3, §8.2, §11). Maps to {@code INVALID_VALUE} per §6.3 (decided in
+   * off-specification#11).
    */
   DUPLICATE_ENTRY("INVALID_VALUE"),
   /**
    * The {@code minimum} of a definition's {@code range} is greater than its {@code maximum} (§7.1).
-   * Maps to {@code INVALID_VALUE} (provisional).
+   * Maps to {@code INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   INVALID_RANGE("INVALID_VALUE"),
   /**
    * A definition does not have the members its {@code kind} or {@code valueType} requires, or has
-   * members they forbid (§7.1). Maps to {@code INVALID_VALUE} (provisional).
+   * members they forbid (§7.1). Maps to {@code INVALID_VALUE} per §6.3 (decided in
+   * off-specification#11).
    */
   DEFINITION_FORM_MISMATCH("INVALID_VALUE"),
   /**
    * A definition's {@code parameterSchema} is not a valid JSON Schema draft 2020-12 document
-   * (§7.1). Maps to {@code INVALID_VALUE} (provisional).
+   * (§7.1). Maps to {@code INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   INVALID_SCHEMA("INVALID_VALUE"),
   /**
    * A trust policy key is not an exact public P-256 JWK with a point on the curve, or contains a
-   * private component (§8.2). Maps to {@code INVALID_VALUE} (provisional).
+   * private component (§8.2). Maps to {@code INVALID_VALUE} per §6.3 (decided in
+   * off-specification#11).
    */
   INVALID_KEY("INVALID_VALUE"),
   /**
    * A decision's {@code result} or {@code errors} do not fit its {@code evaluationStatus} (§11).
-   * Maps to {@code INVALID_VALUE} (provisional).
+   * Maps to {@code INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   DECISION_FORM_MISMATCH("INVALID_VALUE"),
   /**
    * A reason code in a decision does not match {@code [A-Z][A-Z0-9_]*} (§11). Maps to {@code
-   * INVALID_VALUE} (provisional).
+   * INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   INVALID_REASON_CODE("INVALID_VALUE"),
   /**

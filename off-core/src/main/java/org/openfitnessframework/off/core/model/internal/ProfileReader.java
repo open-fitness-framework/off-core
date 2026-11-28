@@ -26,12 +26,12 @@ import org.openfitnessframework.off.core.value.TypedValue;
  * Structural checks of fitness profiles (§5), including the evidence constraints of §5.3 that the
  * trust policy (§8.2) shares.
  *
- * <p>Interim behaviour: unknown members are rejected except inside {@code parameters} and {@code
- * classification} (<a
+ * <p>Unknown members are rejected except inside {@code parameters} and {@code classification}
+ * (§4.1, decided in <a
  * href="https://github.com/open-fitness-framework/off-specification/issues/10">off-specification#10</a>);
- * {@code classification} accepts any JSON object, and {@code requiredExtensions: []} is rejected in
- * profiles (§5.1) although reports accept it (<a
- * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>).
+ * {@code classification} is a free JSON object (§5.1), and {@code requiredExtensions: []} is
+ * rejected as in every object (§4.1), both decided in <a
+ * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>.
  */
 public final class ProfileReader {
 
@@ -93,7 +93,7 @@ public final class ProfileReader {
               }
               return readRequirement(reader, e, p, declared);
             });
-    List<String> requiredExtensions = r.extensionDeclarations(o, pointer, true);
+    List<String> requiredExtensions = r.extensionDeclarations(o, pointer);
     JsonObject classification = r.freeObject(o, pointer, "classification");
     for (String member : List.of("acceptance", "advisory")) {
       // §5.4.1: extension E3 fields are not validated further

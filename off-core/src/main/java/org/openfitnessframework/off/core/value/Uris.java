@@ -17,10 +17,9 @@ import org.openfitnessframework.off.core.json.JsonValue;
  * differ in case, percent-encoding or a trailing slash are different, and the checks return the
  * value unchanged.
  *
- * <p>Interim behaviour until <a
- * href="https://github.com/open-fitness-framework/off-specification/issues/7">off-specification#7</a>
- * is decided: a fragment is allowed ({@code https://validator.example/issuer#key-1}), as Appendix A
- * of the specification uses such identifiers.
+ * <p>A fragment is allowed ({@code https://validator.example/issuer#key-1}), as used by Appendix A
+ * of the specification (§4.1, decided in <a
+ * href="https://github.com/open-fitness-framework/off-specification/issues/7">off-specification#7</a>).
  *
  * @see <a href="https://www.rfc-editor.org/rfc/rfc3986#section-3">RFC 3986 §3</a>
  */

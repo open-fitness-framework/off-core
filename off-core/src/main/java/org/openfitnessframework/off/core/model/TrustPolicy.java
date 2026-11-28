@@ -32,7 +32,7 @@ import org.openfitnessframework.off.core.model.internal.ReportReader;
  * @param maxAssessmentAgeSeconds optional maximum assessment age in seconds
  * @param allowedCoverage optional set of coverage kinds, may be empty
  * @param evidenceAccess optional evidence access level
- * @param requiredExtensions the extension declarations; {@code null} if absent
+ * @param requiredExtensions the extension declarations; {@code null} if absent, otherwise non-empty
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §8.2</a>
  */
 public record TrustPolicy(

@@ -3,12 +3,12 @@ package org.openfitnessframework.off.core.model.internal;
 /**
  * Syntax check for media types (OFF 0.3 §6.4).
  *
- * <p>Interim behaviour until <a
- * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>
- * is decided: {@code type "/" subtype} with RFC 6838 restricted names (a letter or digit first,
- * then letters, digits and {@code !#$&-^_.+}, at most 127 characters each), followed by RFC 9110
- * parameters {@code *( OWS ";" OWS [ token "=" ( token / quoted-string ) ] )}. Only ASCII is
- * accepted; there is no registry lookup.
+ * <p>As decided in <a
+ * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>:
+ * {@code type "/" subtype} with RFC 6838 restricted names (a letter or digit first, then letters,
+ * digits and {@code !#$&-^_.+}, at most 127 characters each), followed by RFC 9110 parameters
+ * {@code *( OWS ";" OWS [ token "=" ( token / quoted-string ) ] )}. Only ASCII is accepted; there
+ * is no registry lookup.
  */
 final class MediaTypes {
 

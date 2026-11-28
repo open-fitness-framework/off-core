@@ -15,7 +15,7 @@ import org.openfitnessframework.off.core.model.internal.ReportWriter;
  *
  * <p>Violation codes of {@link #read} and {@link #of}: {@code WRONG_JSON_TYPE}, {@code
  * MISSING_MEMBER}, {@code UNKNOWN_MEMBER}, {@code INVALID_ENUM_VALUE} (outcome), {@code
- * INVALID_VALUE} (reason not allowed or unknown; interim behaviour of <a
+ * INVALID_VALUE} (reason not allowed or unknown; §6.3, decided in <a
  * href="https://github.com/open-fitness-framework/off-specification/issues/11">off-specification#11</a>).
  *
  * @param outcome the EARL outcome
