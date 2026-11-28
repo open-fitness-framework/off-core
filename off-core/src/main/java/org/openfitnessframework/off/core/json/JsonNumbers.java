@@ -1,5 +1,6 @@
 package org.openfitnessframework.off.core.json;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -45,36 +46,50 @@ public final class JsonNumbers {
     return violations.isEmpty() ? Validation.valid(subtree) : Validation.invalid(violations);
   }
 
-  private static void collect(JsonValue value, String pointer, List<Violation> out) {
-    switch (value) {
-      case JsonNumber number -> {
-        if (!number.isPlainInteger()) {
-          out.add(
-              new Violation(
-                  ViolationCode.NOT_AN_INTEGER,
-                  pointer,
-                  "number " + number.text() + " is not in plain integer notation"));
-        } else if (!number.isSafeInteger()) {
-          out.add(
-              new Violation(
-                  ViolationCode.INTEGER_OUT_OF_RANGE,
-                  pointer,
-                  "integer " + number.text() + " is outside -9007199254740991..9007199254740991"));
+  /** Walks the subtree in document order with an explicit stack (no recursion). */
+  private static void collect(JsonValue root, String rootPointer, List<Violation> out) {
+    ArrayDeque<Map.Entry<String, JsonValue>> stack = new ArrayDeque<>();
+    stack.push(Map.entry(rootPointer, root));
+    while (!stack.isEmpty()) {
+      Map.Entry<String, JsonValue> entry = stack.pop();
+      String pointer = entry.getKey();
+      switch (entry.getValue()) {
+        case JsonNumber number -> {
+          if (!number.isPlainInteger()) {
+            out.add(
+                new Violation(
+                    ViolationCode.NOT_AN_INTEGER,
+                    pointer,
+                    "number " + number.text() + " is not in plain integer notation"));
+          } else if (!number.isSafeInteger()) {
+            out.add(
+                new Violation(
+                    ViolationCode.INTEGER_OUT_OF_RANGE,
+                    pointer,
+                    "integer "
+                        + number.text()
+                        + " is outside -9007199254740991..9007199254740991"));
+          }
         }
-      }
-      case JsonObject object -> {
-        for (Map.Entry<String, JsonValue> member : object.members().entrySet()) {
-          collect(member.getValue(), JsonPointer.append(pointer, member.getKey()), out);
+        case JsonObject object -> {
+          List<Map.Entry<String, JsonValue>> children = new ArrayList<>();
+          object
+              .members()
+              .forEach((name, value) ->
+                  children.add(Map.entry(JsonPointer.append(pointer, name), value)));
+          for (int i = children.size() - 1; i >= 0; i--) {
+            stack.push(children.get(i));
+          }
         }
-      }
-      case JsonArray array -> {
-        for (int i = 0; i < array.elements().size(); i++) {
-          collect(array.elements().get(i), JsonPointer.append(pointer, i), out);
+        case JsonArray array -> {
+          for (int i = array.elements().size() - 1; i >= 0; i--) {
+            stack.push(Map.entry(JsonPointer.append(pointer, i), array.elements().get(i)));
+          }
         }
+        case JsonString s -> {}
+        case JsonBoolean b -> {}
+        case JsonNull n -> {}
       }
-      case JsonString s -> {}
-      case JsonBoolean b -> {}
-      case JsonNull n -> {}
     }
   }
 }

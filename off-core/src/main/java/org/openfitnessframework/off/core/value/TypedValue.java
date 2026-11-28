@@ -55,6 +55,9 @@ public record TypedValue(ValueType type, String value, @Nullable String unit) {
   /**
    * Returns the exact value of a {@code decimal}.
    *
+   * <p>Converting very long values takes time; {@link TypedValues#compare} compares without
+   * converting.
+   *
    * @return the decimal
    * @throws IllegalStateException if the type is not {@code decimal}
    */
@@ -65,6 +68,9 @@ public record TypedValue(ValueType type, String value, @Nullable String unit) {
 
   /**
    * Returns the value of an {@code integer}.
+   *
+   * <p>Converting very long values takes time; {@link TypedValues#compare} compares without
+   * converting.
    *
    * @return the integer
    * @throws IllegalStateException if the type is not {@code integer}

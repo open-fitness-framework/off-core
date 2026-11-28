@@ -32,6 +32,9 @@ public final class StrictJsonReader {
   private int pos;
   private int line = 1;
   private int lineStart;
+  private int columnLineStart = -1;
+  private int columnOffset;
+  private int column;
   private final List<Violation> duplicates = new ArrayList<>();
   private final ArrayList<Frame> stack = new ArrayList<>();
 
@@ -558,13 +561,22 @@ public final class StrictJsonReader {
     return new Stop(new Violation(code, pointer, message + " at " + position, position));
   }
 
+  /**
+   * Computes the position of an offset on the current line. Positions are requested in increasing
+   * order, so the column is counted on from the last request: linear time in total.
+   */
   private SourcePosition position(int offset) {
-    int column = 1;
-    for (int i = lineStart; i < offset; i++) {
+    if (columnLineStart != lineStart || offset < columnOffset) {
+      columnLineStart = lineStart;
+      columnOffset = lineStart;
+      column = 1;
+    }
+    for (int i = columnOffset; i < offset; i++) {
       if ((in[i] & 0xC0) != 0x80) {
         column++;
       }
     }
+    columnOffset = offset;
     return new SourcePosition(offset, line, column);
   }
 

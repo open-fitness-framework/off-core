@@ -180,12 +180,53 @@ public final class TypedValues {
       return Validation.invalid(violations);
     }
     int comparison =
-        switch (left.type()) {
-          case DECIMAL -> left.decimalValue().compareTo(right.decimalValue());
-          case INTEGER -> left.integerValue().compareTo(right.integerValue());
-          case BOOLEAN, STRING, IRI -> left.value().equals(right.value()) ? 0 : 1;
-        };
+        left.type().isNumeric()
+            ? compareDecimalStrings(left.value(), right.value())
+            : left.value().equals(right.value()) ? 0 : 1;
     return Validation.valid(operator.test(comparison));
+  }
+
+  /**
+   * Compares two valid decimal or integer strings exactly, in linear time (parsing very long
+   * strings into {@code BigDecimal} would take quadratic time). Same result as {@code
+   * BigDecimal.compareTo}.
+   */
+  static int compareDecimalStrings(String a, String b) {
+    boolean negativeA = a.charAt(0) == '-';
+    boolean negativeB = b.charAt(0) == '-';
+    if (negativeA != negativeB) {
+      // negative zero is not a valid value, so a negative value is always below a non-negative one
+      return negativeA ? -1 : 1;
+    }
+    int magnitude =
+        compareMagnitudes(a.substring(negativeA ? 1 : 0), b.substring(negativeB ? 1 : 0));
+    return negativeA ? -magnitude : magnitude;
+  }
+
+  private static int compareMagnitudes(String a, String b) {
+    int dotA = a.indexOf('.');
+    int dotB = b.indexOf('.');
+    String intA = dotA < 0 ? a : a.substring(0, dotA);
+    String intB = dotB < 0 ? b : b.substring(0, dotB);
+    // integer parts have no leading zeros, so the longer one is larger
+    if (intA.length() != intB.length()) {
+      return intA.length() < intB.length() ? -1 : 1;
+    }
+    int result = intA.compareTo(intB);
+    if (result != 0) {
+      return Integer.signum(result);
+    }
+    String fracA = dotA < 0 ? "" : a.substring(dotA + 1);
+    String fracB = dotB < 0 ? "" : b.substring(dotB + 1);
+    int length = Math.max(fracA.length(), fracB.length());
+    for (int i = 0; i < length; i++) {
+      char digitA = i < fracA.length() ? fracA.charAt(i) : '0';
+      char digitB = i < fracB.length() ? fracB.charAt(i) : '0';
+      if (digitA != digitB) {
+        return digitA < digitB ? -1 : 1;
+      }
+    }
+    return 0;
   }
 
   /** Tells whether a value string is valid for the type; used by {@link TypedValue}. */

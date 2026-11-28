@@ -28,6 +28,8 @@ public record JsonNumber(String text) implements JsonValue {
    * Returns the exact value of the number.
    *
    * @return the value as {@code BigDecimal}
+   * @throws NumberFormatException if the exponent is outside the range of {@code BigDecimal} (e.g.
+   *     {@code 1e9999999999}); such literals are valid JSON and kept as text
    */
   public BigDecimal bigDecimalValue() {
     return new BigDecimal(text);
