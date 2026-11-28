@@ -126,3 +126,4 @@
 - Set-like arrays reject duplicates (`DUPLICATE_ENTRY`); `reportResources` does not, because duplicates are accounted for during evaluation (2026-11-28).
 - Trust policy keys: exact public P-256 JWK, point on curve, a private component `d` gets an explicit `INVALID_KEY`; issuers and key IDs unique across the policy (2026-11-28).
 - Decisions: status consistency is checked here; reason codes are checked for syntax only, since §11 lists examples and extensions add codes; `advisory` and `statusChecks` are `UNSUPPORTED_EXTENSION` because decisions cannot declare extensions (2026-11-28).
+- Superseded in part by PROJ-16 (2026-11-28): the specification issues are decided; `requiredExtensions: []` is rejected with `EMPTY_ARRAY` in trust policies and requests too, `classification` is a free JSON object (§5.1) and decision extension members follow §11 (off-specification#10, #11).

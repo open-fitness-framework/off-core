@@ -38,7 +38,7 @@
 - [ ] AC-9: Given the decision reader (PROJ-15 AC-39), then its documentation states that `advisory` and `statusChecks` are extension members a decision may carry only when its request declares the extension (§11, off-specification#16), and that off-core rejects them with `UNSUPPORTED_EXTENSION` because it supports no extension; behaviour unchanged.
 
 ### Feature documents
-- [ ] AC-10: Given the specs of PROJ-3, PROJ-4 and PROJ-15, then each has one added line in its Product Decisions: "Superseded in part by PROJ-16 (2026-11-28): the specification issues are decided; …", and PROJ-4 AC-34 is marked as superseded by PROJ-16 AC-1; nothing else in these files changes.
+- [ ] AC-10: Given the specs of PROJ-3, PROJ-4 and PROJ-15, then they already carry the superseding lines (added by the human, revision 2026-11-28); the factory does not change any `spec.md`.
 - [ ] AC-11: Given `./mvnw -B verify`, then all gates pass (format, Error Prone/NullAway, tests, coverage ≥ 90 % lines / ≥ 85 % branches, javadoc).
 
 ## Edge Cases
@@ -57,3 +57,4 @@
 - One follow-up feature for all five specification decisions; only `requiredExtensions: []` changes behaviour, everything else is documentation (2026-11-28).
 - The old specs stay the contracts they were built against and get one line pointing to PROJ-16; `design.md` and `qa-report.md` stay unchanged (2026-11-28).
 - `requiredExtensions: []` is rejected in every object, following the decided §4.1 ("omitted when no extensions are needed; when present, nonempty") (2026-11-28).
+- Revision 2026-11-28: the superseding lines in the PROJ-3/4/15 specs are added by the human, because the factory may not change any `spec.md` (the spec is the contract). AC-10 now only states that the factory leaves the specs unchanged; its ID stays (2026-11-28).
