@@ -106,32 +106,31 @@ public final class P256 {
     if (d.signum() <= 0 || d.compareTo(N) >= 0) {
       throw new IllegalArgumentException("the private scalar is not in 1 … n−1");
     }
-    // Montgomery ladder over affine points; null is the point at infinity
+    // Montgomery ladder over affine points; null is the point at infinity. R1 − R0 = G always.
     BigInteger @Nullable [] r0 = null;
-    BigInteger[] r1 = {GX, GY};
+    BigInteger @Nullable [] r1 = {GX, GY};
     for (int i = d.bitLength() - 1; i >= 0; i--) {
       if (d.testBit(i)) {
         r0 = add(r0, r1);
         r1 = doubled(r1);
       } else {
-        r1 = nonNull(add(r0, r1));
-        r0 = r0 == null ? null : doubled(r0);
+        r1 = add(r0, r1);
+        r0 = doubled(r0);
       }
     }
-    return nonNull(r0);
-  }
-
-  private static BigInteger[] nonNull(BigInteger @Nullable [] point) {
-    if (point == null) {
-      // cannot happen for 1 ≤ d < n, the group order is prime
+    if (r0 == null) {
+      // cannot happen for 1 ≤ d < n: the group order is prime
       throw new IllegalStateException("point at infinity");
     }
-    return point;
+    return r0;
   }
 
-  private static BigInteger @Nullable [] add(BigInteger @Nullable [] p, BigInteger[] q) {
+  private static BigInteger @Nullable [] add(BigInteger @Nullable [] p, BigInteger @Nullable [] q) {
     if (p == null) {
       return q;
+    }
+    if (q == null) {
+      return p;
     }
     if (p[0].equals(q[0])) {
       return p[1].equals(q[1]) ? doubled(p) : null;
@@ -142,8 +141,11 @@ public final class P256 {
     return new BigInteger[] {x, y};
   }
 
-  private static BigInteger[] doubled(BigInteger[] p) {
+  private static BigInteger @Nullable [] doubled(BigInteger @Nullable [] p) {
     // y = 0 does not occur on P-256 (the group order is odd)
+    if (p == null) {
+      return null;
+    }
     BigInteger three = BigInteger.valueOf(3);
     BigInteger lambda =
         three.multiply(p[0].multiply(p[0])).add(A).multiply(p[1].shiftLeft(1).modInverse(P)).mod(P);
