@@ -14,6 +14,7 @@ import org.openfitnessframework.off.core.Validation;
 import org.openfitnessframework.off.core.Violation;
 import org.openfitnessframework.off.core.ViolationCode;
 import org.openfitnessframework.off.core.json.JsonArray;
+import org.openfitnessframework.off.core.json.JsonNumber;
 import org.openfitnessframework.off.core.json.JsonNumbers;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonPointer;
@@ -41,6 +42,7 @@ import org.openfitnessframework.off.core.model.Scope;
 import org.openfitnessframework.off.core.model.ScopeKind;
 import org.openfitnessframework.off.core.model.TestResult;
 import org.openfitnessframework.off.core.model.Tool;
+import org.openfitnessframework.off.core.value.Durations;
 import org.openfitnessframework.off.core.value.Identifiers;
 import org.openfitnessframework.off.core.value.Timestamps;
 import org.openfitnessframework.off.core.value.TypedValue;
@@ -78,9 +80,9 @@ public final class ReportReader {
   }
 
   private static final String SHA_256 = "sha-256";
-  private static final List<String> NONE = List.of();
+  static final List<String> NONE = List.of();
 
-  private final List<Violation> out = new ArrayList<>();
+  final List<Violation> out = new ArrayList<>();
   private final boolean build;
 
   private ReportReader(boolean build) {
@@ -124,20 +126,20 @@ public final class ReportReader {
 
   // ---------------------------------------------------------------- helpers
 
-  private void add(ViolationCode code, String pointer, String message) {
+  void add(ViolationCode code, String pointer, String message) {
     out.add(new Violation(code, pointer, message));
   }
 
-  private void addAll(Validation<?> validation) {
+  void addAll(Validation<?> validation) {
     out.addAll(validation.violations());
   }
 
   /** Model objects are created only in build mode and only if nothing was found since start. */
-  private boolean ok(int start) {
+  boolean ok(int start) {
     return build && out.size() == start;
   }
 
-  private @Nullable JsonObject object(JsonValue node, String pointer) {
+  @Nullable JsonObject object(JsonValue node, String pointer) {
     if (node instanceof JsonObject o) {
       return o;
     }
@@ -145,7 +147,7 @@ public final class ReportReader {
     return null;
   }
 
-  private void wrongType(String pointer, String expected, JsonValue found) {
+  void wrongType(String pointer, String expected, JsonValue found) {
     add(
         ViolationCode.WRONG_JSON_TYPE,
         pointer,
@@ -153,7 +155,7 @@ public final class ReportReader {
   }
 
   /** Reports missing required members and members not in {@code required} or {@code optional}. */
-  private void members(JsonObject o, String pointer, List<String> required, List<String> optional) {
+  void members(JsonObject o, String pointer, List<String> required, List<String> optional) {
     for (String name : required) {
       if (!o.members().containsKey(name)) {
         add(ViolationCode.MISSING_MEMBER, pointer, "missing member " + name);
@@ -169,12 +171,12 @@ public final class ReportReader {
     }
   }
 
-  private static String at(String pointer, String name) {
+  static String at(String pointer, String name) {
     return JsonPointer.append(pointer, name);
   }
 
   /** Returns the string value of a member; reports {@code WRONG_JSON_TYPE} for a non-string. */
-  private @Nullable String string(JsonObject o, String pointer, String name) {
+  @Nullable String string(JsonObject o, String pointer, String name) {
     JsonValue v = o.members().get(name);
     if (v == null) {
       return null;
@@ -186,7 +188,7 @@ public final class ReportReader {
     return null;
   }
 
-  private @Nullable String absoluteUri(JsonObject o, String pointer, String name) {
+  @Nullable String absoluteUri(JsonObject o, String pointer, String name) {
     String s = string(o, pointer, name);
     if (s == null) {
       return null;
@@ -196,8 +198,7 @@ public final class ReportReader {
     return v.isValid() ? s : null;
   }
 
-  private @Nullable String httpsUri(
-      JsonObject o, String pointer, String name, boolean fragmentAllowed) {
+  @Nullable String httpsUri(JsonObject o, String pointer, String name, boolean fragmentAllowed) {
     String s = string(o, pointer, name);
     if (s == null) {
       return null;
@@ -214,7 +215,7 @@ public final class ReportReader {
     return v.isValid() && !fragment ? s : null;
   }
 
-  private @Nullable Instant timestamp(JsonObject o, String pointer, String name) {
+  @Nullable Instant timestamp(JsonObject o, String pointer, String name) {
     String s = string(o, pointer, name);
     if (s == null) {
       return null;
@@ -224,7 +225,7 @@ public final class ReportReader {
     return v.isValid() ? v.value() : null;
   }
 
-  private @Nullable String localId(JsonObject o, String pointer, String name) {
+  @Nullable String localId(JsonObject o, String pointer, String name) {
     String s = string(o, pointer, name);
     if (s == null) {
       return null;
@@ -234,7 +235,7 @@ public final class ReportReader {
     return v.isValid() ? s : null;
   }
 
-  private <E> @Nullable E enumValue(
+  <E> @Nullable E enumValue(
       JsonObject o,
       String pointer,
       String name,
@@ -255,7 +256,7 @@ public final class ReportReader {
     return e.get();
   }
 
-  private @Nullable JsonArray array(JsonObject o, String pointer, String name) {
+  @Nullable JsonArray array(JsonObject o, String pointer, String name) {
     JsonValue v = o.members().get(name);
     if (v == null) {
       return null;
@@ -268,7 +269,7 @@ public final class ReportReader {
   }
 
   /** A free JSON object ({@code parameters}, {@code details}) with the integer rule. */
-  private @Nullable JsonObject freeObject(JsonObject o, String pointer, String name) {
+  @Nullable JsonObject freeObject(JsonObject o, String pointer, String name) {
     JsonValue v = o.members().get(name);
     if (v == null) {
       return null;
@@ -282,12 +283,12 @@ public final class ReportReader {
     return check.isValid() ? free : null;
   }
 
-  private <T> @Nullable T child(JsonObject o, String pointer, String name, Check<T> check) {
+  <T> @Nullable T child(JsonObject o, String pointer, String name, Check<T> check) {
     JsonValue v = o.members().get(name);
     return v == null ? null : check.read(this, v, at(pointer, name));
   }
 
-  private static @Nullable JsonValue path(@Nullable JsonValue node, String... names) {
+  static @Nullable JsonValue path(@Nullable JsonValue node, String... names) {
     JsonValue current = node;
     for (String name : names) {
       if (!(current instanceof JsonObject o)) {
@@ -412,7 +413,7 @@ public final class ReportReader {
     return readScope(node, pointer, Set.of());
   }
 
-  private @Nullable Scope readScope(JsonValue node, String pointer, Set<String> declared) {
+  @Nullable Scope readScope(JsonValue node, String pointer, Set<String> declared) {
     int start = out.size();
     String kind = kindOf(node, pointer, "selection", declared);
     if (kind == null) {
@@ -751,7 +752,7 @@ public final class ReportReader {
     add(ViolationCode.RECORD_FORM_MISMATCH, pointer, message);
   }
 
-  private @Nullable List<String> stringArray(JsonObject o, String pointer, String name) {
+  @Nullable List<String> stringArray(JsonObject o, String pointer, String name) {
     JsonArray a = array(o, pointer, name);
     if (a == null) {
       return null;
@@ -909,7 +910,7 @@ public final class ReportReader {
   }
 
   /** Records the string {@code id} of an element and reports a repeated one at its pointer. */
-  private void uniqueId(JsonValue element, String pointer, Set<String> seen, String what) {
+  void uniqueId(JsonValue element, String pointer, Set<String> seen, String what) {
     if (element instanceof JsonObject o
         && o.members().get("id") instanceof JsonString id
         && !seen.add(id.value())) {
@@ -921,7 +922,7 @@ public final class ReportReader {
   }
 
   /** The string entries of {@code requiredExtensions}, without reporting anything. */
-  private static Set<String> declaredExtensions(@Nullable JsonValue body) {
+  static Set<String> declaredExtensions(@Nullable JsonValue body) {
     Set<String> declared = new LinkedHashSet<>();
     if (path(body, "requiredExtensions") instanceof JsonArray a) {
       for (JsonValue e : a.elements()) {
@@ -965,7 +966,7 @@ public final class ReportReader {
     return entries;
   }
 
-  private static String describe(JsonValue v) {
+  static String describe(JsonValue v) {
     return v instanceof JsonString s ? "\"" + s.value() + "\"" : v.jsonType();
   }
 
@@ -1059,5 +1060,166 @@ public final class ReportReader {
               + "\"");
     }
     return child(o, pointer, "offReport", ReportReader::readReport);
+  }
+
+  // ---------------------------------------------------------------- shared by PROJ-15 readers
+
+  /** A non-empty string member; an empty string is {@code INVALID_VALUE}. */
+  @Nullable String nonEmptyString(JsonObject o, String pointer, String name) {
+    String s = string(o, pointer, name);
+    if (s != null && s.isEmpty()) {
+      add(ViolationCode.INVALID_VALUE, at(pointer, name), name + " must not be empty");
+      return null;
+    }
+    return s;
+  }
+
+  /** Checks {@code specVersion} and the fixed {@code type} of a top-level object. */
+  void header(JsonObject o, String pointer, String type) {
+    String specVersion = string(o, pointer, "specVersion");
+    if (specVersion != null) {
+      addAll(Identifiers.checkSpecVersion(specVersion, at(pointer, "specVersion")));
+    }
+    String actual = string(o, pointer, "type");
+    if (actual != null && !actual.equals(type)) {
+      add(
+          ViolationCode.INVALID_ENUM_VALUE,
+          at(pointer, "type"),
+          "type must be " + type + ", found \"" + actual + "\"");
+    }
+  }
+
+  /** A duration member (§4.2); a non-number is {@code WRONG_JSON_TYPE}. */
+  @Nullable Long duration(JsonObject o, String pointer, String name) {
+    JsonValue v = o.members().get(name);
+    if (v == null) {
+      return null;
+    }
+    if (!(v instanceof JsonNumber)) {
+      wrongType(at(pointer, name), "a number", v);
+      return null;
+    }
+    Validation<Long> d = Durations.parse(v, at(pointer, name));
+    addAll(d);
+    return d.isValid() ? d.value() : null;
+  }
+
+  /** A typed value member (§4.2); a non-object is {@code WRONG_JSON_TYPE}. */
+  @Nullable TypedValue typedValue(JsonObject o, String pointer, String name) {
+    JsonValue v = o.members().get(name);
+    if (v == null) {
+      return null;
+    }
+    if (!(v instanceof JsonObject)) {
+      wrongType(at(pointer, name), "a typed value object", v);
+      return null;
+    }
+    Validation<TypedValue> t = TypedValues.parse(v, at(pointer, name));
+    addAll(t);
+    return t.isValid() ? t.value() : null;
+  }
+
+  /**
+   * An array member whose elements are read with {@code element}.
+   *
+   * @param nonEmpty report {@code EMPTY_ARRAY} for {@code []}
+   * @param unique report {@code DUPLICATE_ENTRY} at the second of two equal JSON elements
+   * @return the elements read without violations, or {@code null} if the member is absent or not an
+   *     array
+   */
+  <T> @Nullable List<T> list(
+      JsonObject o,
+      String pointer,
+      String name,
+      boolean nonEmpty,
+      boolean unique,
+      Check<T> element) {
+    JsonArray a = array(o, pointer, name);
+    if (a == null) {
+      return null;
+    }
+    String arrayPointer = at(pointer, name);
+    if (nonEmpty && a.elements().isEmpty()) {
+      add(ViolationCode.EMPTY_ARRAY, arrayPointer, name + " must not be empty");
+    }
+    Set<JsonValue> seen = new HashSet<>();
+    List<T> values = new ArrayList<>();
+    for (int i = 0; i < a.elements().size(); i++) {
+      JsonValue e = a.elements().get(i);
+      String elementPointer = JsonPointer.append(arrayPointer, i);
+      if (unique && !seen.add(e)) {
+        add(
+            ViolationCode.DUPLICATE_ENTRY,
+            elementPointer,
+            name + " contains this entry twice: " + describe(e));
+      }
+      T value = element.read(this, e, elementPointer);
+      if (value != null) {
+        values.add(value);
+      }
+    }
+    return values;
+  }
+
+  /** An element that must be a string; returns it or reports {@code WRONG_JSON_TYPE}. */
+  @Nullable String stringElement(JsonValue e, String pointer) {
+    if (e instanceof JsonString s) {
+      return s.value();
+    }
+    wrongType(pointer, "a string", e);
+    return null;
+  }
+
+  /** An element that must be an HTTPS URI string (fragment allowed). */
+  @Nullable String httpsElement(JsonValue e, String pointer) {
+    String s = stringElement(e, pointer);
+    if (s == null) {
+      return null;
+    }
+    Validation<String> v = Uris.checkHttps(s, pointer);
+    addAll(v);
+    return v.isValid() ? s : null;
+  }
+
+  /**
+   * {@code requiredExtensions} of a profile, policy or request (§2.2, §4.1): each entry is {@code
+   * UNSUPPORTED_EXTENSION}, must be an absolute URI string and unique ({@code DUPLICATE_ENTRY}).
+   *
+   * @param nonEmpty report {@code EMPTY_ARRAY} for {@code []} (profiles, §5.1)
+   */
+  @Nullable List<String> extensionDeclarations(JsonObject o, String pointer, boolean nonEmpty) {
+    return list(
+        o,
+        pointer,
+        "requiredExtensions",
+        nonEmpty,
+        true,
+        (r, e, p) -> {
+          // §2.2: off-core supports no extension
+          r.add(
+              ViolationCode.UNSUPPORTED_EXTENSION,
+              p,
+              "off-core supports no extension, found " + describe(e));
+          String s = r.stringElement(e, p);
+          if (s == null) {
+            return null;
+          }
+          Validation<String> v = Uris.checkAbsolute(s, p);
+          r.addAll(v);
+          return v.isValid() ? s : null;
+        });
+  }
+
+  /** The string entries of {@code requiredExtensions} of an object, without reporting anything. */
+  static Set<String> declared(JsonObject o) {
+    return declaredExtensions(o);
+  }
+
+  /** Reports an extension field used without its declaration (§2.2). */
+  void undeclared(String pointer, String what, String extension) {
+    add(
+        ViolationCode.UNDECLARED_EXTENSION,
+        pointer,
+        what + " needs extension " + extension + " in requiredExtensions");
   }
 }

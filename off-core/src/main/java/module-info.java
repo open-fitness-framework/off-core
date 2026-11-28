@@ -6,6 +6,8 @@
  */
 module org.openfitnessframework.off.core {
   requires static transitive org.jspecify;
+  requires com.networknt.schema;
+  requires tools.jackson.databind;
 
   exports org.openfitnessframework.off.core;
   exports org.openfitnessframework.off.core.json;
