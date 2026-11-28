@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
  * in a request or in a profile) have no fixed mapping; the caller chooses the reason code, e.g.
  * {@code INVALID_REQUEST}, {@code INVALID_PROFILE} or {@code INVALID_SIGNATURE}.
  *
- * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §4.1, §4.2</a>
+ * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §4.1–§4.3</a>
  */
 public enum ViolationCode {
   /** The bytes are not JSON (RFC 8259) as required by §4.1. Context-dependent reason code. */
@@ -190,7 +190,23 @@ public enum ViolationCode {
    * A reason code in a decision does not match {@code [A-Z][A-Z0-9_]*} (§11). Maps to {@code
    * INVALID_VALUE} (provisional).
    */
-  INVALID_REASON_CODE("INVALID_VALUE");
+  INVALID_REASON_CODE("INVALID_VALUE"),
+  /**
+   * A JSON tree cannot be written as JCS because a number is not a plain integer within
+   * −9007199254740991 … 9007199254740991 (§4.1, RFC 8785). Maps to {@code INVALID_VALUE}.
+   */
+  NOT_CANONICALIZABLE("INVALID_VALUE"),
+  /**
+   * The SHA-256 of the bytes differs from the digest of the {@code ArtifactRef} (§4.3). Maps to
+   * {@code DIGEST_MISMATCH}.
+   */
+  DIGEST_MISMATCH("DIGEST_MISMATCH"),
+  /**
+   * A {@code path} in an {@code artifacts.json} index is not a confined relative path: empty,
+   * absolute, with a {@code .}, {@code ..} or empty segment, a backslash, a drive letter or a colon
+   * (off-core index format, not defined by the specification). Maps to {@code INVALID_VALUE}.
+   */
+  INVALID_PATH("INVALID_VALUE");
 
   private final @Nullable String specReasonCode;
 

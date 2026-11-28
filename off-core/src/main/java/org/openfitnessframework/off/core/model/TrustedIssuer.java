@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.model.internal.ArtifactWriter;
@@ -24,7 +25,8 @@ import org.openfitnessframework.off.core.model.internal.ReportReader;
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §8.2</a>
  */
 public record TrustedIssuer(
-    String issuer, List<TrustedKey> keys, List<ArtifactRef> allowedDefinitions) {
+    String issuer, List<TrustedKey> keys, List<ArtifactRef> allowedDefinitions)
+    implements JsonConvertible {
 
   /**
    * Creates the object; prefer {@link #of}, which returns violations instead.
@@ -72,6 +74,7 @@ public record TrustedIssuer(
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ArtifactWriter.trustedIssuer(issuer, keys, allowedDefinitions);
   }

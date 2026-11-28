@@ -3,6 +3,7 @@ package org.openfitnessframework.off.core.model;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.model.internal.ReportReader;
@@ -27,7 +28,8 @@ public record AssetBinding(
     String representationId,
     String snapshotId,
     DigestKind digestKind,
-    Digest digest) {
+    Digest digest)
+    implements JsonConvertible {
 
   /**
    * Creates a binding; prefer {@link #builder()}, which returns violations instead.
@@ -70,6 +72,7 @@ public record AssetBinding(
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ReportWriter.assetBinding(assetId, representationId, snapshotId, digestKind, digest);
   }

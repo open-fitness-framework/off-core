@@ -3,6 +3,7 @@ package org.openfitnessframework.off.core.model;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonConvertible;
 import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.model.internal.ReportReader;
@@ -19,7 +20,7 @@ import org.openfitnessframework.off.core.model.internal.ReportWriter;
  * @param digest the digest of the referenced bytes
  * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §4.3</a>
  */
-public record ArtifactRef(String id, Digest digest) {
+public record ArtifactRef(String id, Digest digest) implements JsonConvertible {
 
   /**
    * Creates a reference; prefer {@link #of}, which returns violations instead.
@@ -59,6 +60,7 @@ public record ArtifactRef(String id, Digest digest) {
    *
    * @return the JSON object
    */
+  @Override
   public JsonObject toJson() {
     return ReportWriter.artifactRef(id, digest);
   }
