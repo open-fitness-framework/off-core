@@ -36,6 +36,12 @@
     </dependency>
 
     <dependency>
+      <!-- independent RFC 8785 implementation, used only as a test oracle for our JCS writer -->
+      <groupId>io.github.erdtman</groupId>
+      <artifactId>java-json-canonicalization</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.assertj</groupId>
       <artifactId>assertj-core</artifactId>
       <scope>test</scope>

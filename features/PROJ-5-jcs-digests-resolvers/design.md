@@ -62,3 +62,11 @@ No. Library feature without storage, service or network.
 - **`Resolution` sealed type** | **Alternative:** `Validation<byte[]>` with a `NOT_FOUND` code | **Trade-off:** keeps "not found" out of the rule-violation codes, as approved in the review of the issue (2026-11-28)
 - **`JsonConvertible` on model records** | **Alternative:** one `Jcs.write` overload per model type | **Trade-off:** one-line change per record, one API for all present and future models (2026-11-28)
 - **`artifacts.json` format as in the spec** | **Alternative:** wait for off-conformance#2 | **Trade-off:** the issue is open and has not adopted another format (2026-11-28)
+
+## Implementation notes
+- Built as planned: `canon` (`Jcs`, `Digests`, `PinnedArtifact`) and `resolve` (`ArtifactResolver` with `Lookup.Found`/`Lookup.Missing`, `VerifiedResolution`, `Resolution`, three resolvers, package-private `ConfinedFiles` for path confinement); `ArtifactIndexReader` in `model.internal`; both new packages exported.
+- `VerifiedResolution` needs at least one resolver; the limit is 0 … `Integer.MAX_VALUE − 8` bytes.
+- `InMemoryResolver.Builder.add` rejects an `id` that is not an absolute URI (`IllegalArgumentException`, programming error).
+- A path containing NUL is `INVALID_PATH` in the index; any other path the operating system rejects at resolution time is "missing" with the reason.
+- erdtman's implementation accepts only an object or array at the top, so the cross-check wraps each random tree in an array.
+- Content-addressed lookup: on a case-insensitive file system an uppercase file name could match; off-core only ever asks for the lowercase name (EC-9 is tested on Linux).
