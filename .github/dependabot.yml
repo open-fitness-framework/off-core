@@ -11,6 +11,17 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    # One PR for all minor and patch updates of libraries, plugins and the
+    # Maven wrapper: the versions sit on neighbouring lines of the parent POM,
+    # so separate PRs conflict with each other after every merge.
+    # Major updates still come as separate PRs, to be reviewed one by one.
+    groups:
+      maven:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: github-actions
     directory: /
@@ -22,3 +33,7 @@ updates:
     commit-message:
       prefix: ci
       include: scope
+    groups:
+      github-actions:
+        patterns:
+          - "*"
