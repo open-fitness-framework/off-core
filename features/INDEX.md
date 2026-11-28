@@ -12,7 +12,7 @@ Next free ID: PROJ-17
 | PROJ-4 | Shared types and fitness reports (model, validation, round trip) | Product | Deployed | [PROJ-4-shared-types-fitness-reports](PROJ-4-shared-types-fitness-reports/) |
 | PROJ-5 | JCS, SHA-256 digests, `ArtifactRef`, resolvers (index + content-addressed) | Product | Planned | [PROJ-5-jcs-digests-resolvers](PROJ-5-jcs-digests-resolvers/) |
 | PROJ-6 | Credential payload, ES256 signing (Signer SPI), strict verification | Product | Planned | [PROJ-6-es256-signing-verification](PROJ-6-es256-signing-verification/) |
-| PROJ-7 | Assertion definition checks and plug-in SPI | Product | Roadmap | |
+| PROJ-7 | Assertion definition checks and plug-in SPI | Product | Planned | [PROJ-7-definition-checks-plugins](PROJ-7-definition-checks-plugins/) |
 | PROJ-8 | Trust policy matching and constraint combination | Product | Roadmap | |
 | PROJ-9 | Evaluation A: inputs, authentication, time, dedup (steps 1–5) | Product | Roadmap | |
 | PROJ-10 | Evaluation B: matching, admission, aggregation, decision (steps 6–8) | Product | Roadmap | |
