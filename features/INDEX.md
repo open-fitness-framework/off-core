@@ -9,7 +9,7 @@ Next free ID: PROJ-16
 | PROJ-1 | Conventions check | Platform | Deployed | [PROJ-1-conventions-check](PROJ-1-conventions-check/) |
 | PROJ-2 | CI (Maven, Java 21 and 25) | Platform | Deployed | [PROJ-2-ci-test](PROJ-2-ci-test/) |
 | PROJ-3 | Strict JSON parsing, typed values, timestamps | Product | Approved | [PROJ-3-strict-json-typed-values](PROJ-3-strict-json-typed-values/) |
-| PROJ-4 | Shared types and fitness reports (model, validation, round trip) | Product | Planned | [PROJ-4-shared-types-fitness-reports](PROJ-4-shared-types-fitness-reports/) |
+| PROJ-4 | Shared types and fitness reports (model, validation, round trip) | Product | Architected | [PROJ-4-shared-types-fitness-reports](PROJ-4-shared-types-fitness-reports/) |
 | PROJ-5 | JCS, SHA-256 digests, `ArtifactRef`, resolvers (index + content-addressed) | Product | Roadmap | |
 | PROJ-6 | Credential payload, ES256 signing (Signer SPI), strict verification | Product | Roadmap | |
 | PROJ-7 | Assertion definition checks and plug-in SPI | Product | Roadmap | |
