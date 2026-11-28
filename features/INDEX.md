@@ -2,7 +2,7 @@
 
 > Central overview. `/init` created the feature map, `/write-spec` writes the specs, the factory maintains the status.
 
-Next free ID: PROJ-16
+Next free ID: PROJ-17
 
 | ID | Feature | Type | Status | Folder |
 |----|---------|------|--------|--------|
@@ -20,15 +20,16 @@ Next free ID: PROJ-16
 | PROJ-12 | Spec examples and guides as end-to-end tests | Product | Roadmap | |
 | PROJ-13 | Conformance adapter CLI | Product | Roadmap | |
 | PROJ-14 | Release to Maven Central | Product | Roadmap | |
-| PROJ-15 | Profiles, assertion definitions, trust policies, requests, decisions (model, validation, round trip) | Product | Approved | [PROJ-15-profiles-policies-requests-decisions](PROJ-15-profiles-policies-requests-decisions/) |
+| PROJ-15 | Profiles, assertion definitions, trust policies, requests, decisions (model, validation, round trip) | Product | Deployed | [PROJ-15-profiles-policies-requests-decisions](PROJ-15-profiles-policies-requests-decisions/) |
+| PROJ-16 | Follow-up to the specification decisions (`requiredExtensions: []`, decided rules in docs) | Product | Planned | [PROJ-16-spec-decisions-follow-up](PROJ-16-spec-decisions-follow-up/) |
 
 **Build order:**
 ```
-P0: PROJ-1 → PROJ-2 → PROJ-3 → PROJ-4 → PROJ-5 ∥ PROJ-15 → PROJ-6 ∥ PROJ-7 → PROJ-8 → PROJ-9 → PROJ-10
+P0: PROJ-1 → PROJ-2 → PROJ-3 → PROJ-4 → PROJ-5 ∥ PROJ-15 → PROJ-6 ∥ PROJ-7 ∥ PROJ-16 → PROJ-8 → PROJ-9 → PROJ-10
 P1: PROJ-11 (needs PROJ-6, PROJ-15) → PROJ-12 (needs PROJ-10, PROJ-11) ∥ PROJ-13 (needs PROJ-10, PROJ-11) → PROJ-14 (needs PROJ-12)
 Product features start as soon as PROJ-2 is done.
 ```
 
-Dependencies in detail: PROJ-4 ← 3 · PROJ-5 ← 4 · PROJ-15 ← 4 · PROJ-6 ← 4, 5 · PROJ-7 ← 5, 15 · PROJ-8 ← 6, 15 · PROJ-9 ← 6, 7, 8 · PROJ-10 ← 9 · PROJ-11 ← 6, 15 · PROJ-12 ← 10, 11 · PROJ-13 ← 10, 11 · PROJ-14 ← 12
+Dependencies in detail: PROJ-4 ← 3 · PROJ-5 ← 4 · PROJ-15 ← 4 · PROJ-16 ← 15 · PROJ-6 ← 4, 5 · PROJ-7 ← 5, 15 · PROJ-8 ← 6, 15 · PROJ-9 ← 6, 7, 8 · PROJ-10 ← 9 · PROJ-11 ← 6, 15 · PROJ-12 ← 10, 11 · PROJ-13 ← 10, 11 · PROJ-14 ← 12
 
 **Status:** Roadmap (planned) → Planned (spec done) → Architected → In Progress → In Review → Approved (QA passed) → Deployed
