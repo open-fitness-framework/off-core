@@ -10,4 +10,5 @@ module org.openfitnessframework.off.core {
   exports org.openfitnessframework.off.core;
   exports org.openfitnessframework.off.core.json;
   exports org.openfitnessframework.off.core.value;
+  exports org.openfitnessframework.off.core.model;
 }
