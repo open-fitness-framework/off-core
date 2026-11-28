@@ -18,7 +18,7 @@ Next free ID: PROJ-17
 | PROJ-10 | Evaluation B: matching, admission, aggregation, decision (steps 6–8) | Product | Planned | [PROJ-10-evaluation-matching-decision](PROJ-10-evaluation-matching-decision/) |
 | PROJ-11 | Producer helpers: records, report issuing, requests, pre-flight check | Product | Planned | [PROJ-11-producer-helpers](PROJ-11-producer-helpers/) |
 | PROJ-12 | Spec examples and guides as end-to-end tests | Product | Roadmap | |
-| PROJ-13 | Conformance adapter CLI | Product | Roadmap | |
+| PROJ-13 | Conformance adapter CLI | Product | Planned | [PROJ-13-conformance-adapter](PROJ-13-conformance-adapter/) |
 | PROJ-14 | Release to Maven Central | Product | Roadmap | |
 | PROJ-15 | Profiles, assertion definitions, trust policies, requests, decisions (model, validation, round trip) | Product | Deployed | [PROJ-15-profiles-policies-requests-decisions](PROJ-15-profiles-policies-requests-decisions/) |
 | PROJ-16 | Follow-up to the specification decisions (`requiredExtensions: []`, decided rules in docs) | Product | Planned | [PROJ-16-spec-decisions-follow-up](PROJ-16-spec-decisions-follow-up/) |
