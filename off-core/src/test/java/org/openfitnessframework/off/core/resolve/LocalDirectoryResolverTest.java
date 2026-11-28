@@ -346,6 +346,17 @@ class LocalDirectoryResolverTest {
   }
 
   @Test
+  @DisplayName("AC-19: an index larger than the JSON document limit is RESOURCE_LIMIT")
+  void hugeIndex() throws IOException {
+    byte[] huge = new byte[16 * 1024 * 1024 + 10];
+    java.util.Arrays.fill(huge, (byte) ' ');
+    Files.write(dir.resolve("artifacts.json"), huge);
+    assertThat(LocalDirectoryResolver.open(dir).violations())
+        .extracting(Violation::code)
+        .containsExactly(ViolationCode.RESOURCE_LIMIT);
+  }
+
+  @Test
   @DisplayName("AC-23: lookup reports the missing entry with a reason")
   void missingEntryReason() throws IOException {
     index("{\"artifacts\":[]}");
