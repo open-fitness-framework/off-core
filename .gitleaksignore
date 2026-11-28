@@ -1,0 +1,13 @@
+# Gitleaks false positives, ignored by exact fingerprint (commit:file:rule:line).
+#
+# SoftwareSignerTest (PROJ-6) contains no key material in these lines:
+# - line 85 is the text frame "-----BEGIN PRIVATE KEY-----" ... "-----END PRIVATE KEY-----"
+#   into which the test inserts a published TEST ONLY key at runtime;
+# - line 169 holds deliberately malformed PEM strings ("AAAA", "%%%%") for rejection tests.
+# The rule private-key matches the PEM frame. Commit 1e7229c is on main; c3eab67 is the
+# same change on the factory branch factory/34. Every other finding, including new commits
+# touching these lines, is still reported. Never add fingerprints of real secrets here.
+1e7229caba7909445cdaedb808b803db5bd6307b:off-core/src/test/java/org/openfitnessframework/off/core/jose/SoftwareSignerTest.java:private-key:85
+1e7229caba7909445cdaedb808b803db5bd6307b:off-core/src/test/java/org/openfitnessframework/off/core/jose/SoftwareSignerTest.java:private-key:169
+c3eab6702799f5483f21de2eb863c5435cfb769c:off-core/src/test/java/org/openfitnessframework/off/core/jose/SoftwareSignerTest.java:private-key:85
+c3eab6702799f5483f21de2eb863c5435cfb769c:off-core/src/test/java/org/openfitnessframework/off/core/jose/SoftwareSignerTest.java:private-key:169
