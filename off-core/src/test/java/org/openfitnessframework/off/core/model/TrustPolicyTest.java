@@ -125,12 +125,12 @@ class TrustPolicyTest {
                 .allowedMethods(issuer.allowedDefinitions())
                 .allowedCoverage(List.of(CoverageKind.COMPLETE))
                 .evidenceAccess(EvidenceAccess.SUMMARY)
-                .requiredExtensions(List.of())
                 .build()
                 .value()
                 .toJson()
                 .members())
-        .containsKeys("allowedMethods", "allowedCoverage", "evidenceAccess", "requiredExtensions");
+        .containsKeys("allowedMethods", "allowedCoverage", "evidenceAccess")
+        .doesNotContainKey("requiredExtensions");
   }
 
   @Test
@@ -274,7 +274,7 @@ class TrustPolicyTest {
     assertPolicy(
         with(a3(), "/evidenceAccess", "\"none\""), v(INVALID_ENUM_VALUE, "/evidenceAccess"));
     assertPolicy(with(a3(), "/evidenceAccess", "\"summary\""));
-    assertPolicy(with(a3(), "/requiredExtensions", "[]"));
+    assertPolicy(with(a3(), "/requiredExtensions", "[]"), v(EMPTY_ARRAY, "/requiredExtensions"));
   }
 
   @Test
