@@ -1,6 +1,7 @@
 package org.openfitnessframework.off.core.resolve;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import org.openfitnessframework.off.core.OffException;
 import org.openfitnessframework.off.core.Validation;
+import org.openfitnessframework.off.core.json.JsonLimits;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.json.OffJson;
 import org.openfitnessframework.off.core.model.ArtifactRef;
@@ -63,8 +65,9 @@ public final class LocalDirectoryResolver implements ArtifactResolver {
   public static Validation<LocalDirectoryResolver> open(Path directory) {
     Path root = ConfinedFiles.root(directory);
     byte[] bytes;
-    try {
-      bytes = Files.readAllBytes(root.resolve(INDEX_FILE));
+    // read one byte more than the reader accepts, so a huge index is RESOURCE_LIMIT, not memory
+    try (InputStream in = Files.newInputStream(root.resolve(INDEX_FILE))) {
+      bytes = in.readNBytes(JsonLimits.DEFAULTS.maxDocumentBytes() + 1);
     } catch (IOException e) {
       throw new OffException(INDEX_FILE + " in " + directory + " cannot be read", e);
     }
