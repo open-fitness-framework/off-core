@@ -44,9 +44,26 @@ class ViolationCodeMappingTest {
         .contains("UNSUPPORTED_EXTENSION");
   }
 
+  @ParameterizedTest(name = "§5–§11 PROJ-15 AC-7: {0} maps to INVALID_VALUE (provisional)")
+  @ValueSource(
+      strings = {
+        "DUPLICATE_ENTRY",
+        "OPERATOR_NOT_ALLOWED",
+        "INVALID_RANGE",
+        "DEFINITION_FORM_MISMATCH",
+        "INVALID_SCHEMA",
+        "INVALID_KEY",
+        "DECISION_FORM_MISMATCH",
+        "INVALID_REASON_CODE"
+      })
+  void proj15Codes(String code) {
+    assertThat(ViolationCode.valueOf(code).specReasonCode()).contains("INVALID_VALUE");
+  }
+
   @Test
-  @DisplayName("§4.1–§6.4 AC-6: PROJ-3 and PROJ-4 codes together are all codes")
+  @DisplayName(
+      "§4.1–§11 AC-6 / PROJ-15 AC-7: PROJ-3, PROJ-4 and PROJ-15 codes together are all codes")
   void allCodes() {
-    assertThat(ViolationCode.values()).hasSize(18 + 20);
+    assertThat(ViolationCode.values()).hasSize(18 + 20 + 7);
   }
 }

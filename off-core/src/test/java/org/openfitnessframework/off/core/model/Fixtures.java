@@ -38,6 +38,53 @@ final class Fixtures {
     }
   }
 
+  /** The bytes of a test resource. */
+  static byte[] bytes(String resource) {
+    try (InputStream in = Objects.requireNonNull(Fixtures.class.getResourceAsStream(resource))) {
+      return in.readAllBytes();
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  /** A test resource parsed as a JSON object. */
+  static JsonObject resource(String resource) {
+    return (JsonObject) OffJson.parse(bytes(resource)).value();
+  }
+
+  /** Appendix A.1, the fitness profile, unchanged. */
+  static JsonObject a1() {
+    return resource("/spec/a1-profile.json");
+  }
+
+  /** Appendix A.3, the trust policy, unchanged (its key is not on P-256, off-specification#17). */
+  static JsonObject a3Original() {
+    return resource("/spec/a3-trust-policy.json");
+  }
+
+  /**
+   * Appendix A.3 with only {@code x} and {@code y} replaced by a generated public P-256 key (no
+   * private key is stored), as decided in issue #24 for off-specification#17.
+   */
+  static JsonObject a3() {
+    return resource("/spec/a3-trust-policy-on-curve-key.json");
+  }
+
+  /** Appendix A.4, the evaluation request, unchanged. */
+  static JsonObject a4() {
+    return resource("/spec/a4-request.json");
+  }
+
+  /** Appendix A.5, the fitness decision, unchanged. */
+  static JsonObject a5() {
+    return resource("/spec/a5-decision.json");
+  }
+
+  /** Asserts exactly these (code, pointer) pairs, in this order. */
+  static void assertViolations(Validation<?> result, String... expected) {
+    assertThat(codes(result)).containsExactly(expected);
+  }
+
   /** The credential payload of Appendix A.2. */
   static JsonObject a2() {
     return (JsonObject) OffJson.parse(a2Bytes()).value();
