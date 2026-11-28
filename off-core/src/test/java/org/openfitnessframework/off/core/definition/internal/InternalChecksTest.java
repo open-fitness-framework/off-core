@@ -97,4 +97,32 @@ class InternalChecksTest {
         CompiledSchema.compile((JsonObject) json("{\"pattern\": \"[\"}"), "/s");
     assertThat(codes(result.violations())).containsExactly("INVALID_SCHEMA /s");
   }
+
+  @Test
+  @DisplayName(
+      "§7.1 AC-4: a fragment $ref resolved against a nested $id → UNRESOLVABLE_SCHEMA_REFERENCE")
+  void nestedId() {
+    Validation<CompiledSchema> result =
+        CompiledSchema.compile(
+            (JsonObject)
+                json(
+                    "{\"$defs\": {\"y\": {\"type\": \"string\"}}, \"properties\": {\"p\":"
+                        + " {\"$id\": \"https://n.example.org/s\", \"properties\": {\"q\":"
+                        + " {\"$ref\": \"#/$defs/y\"}}}}}"),
+            "/s");
+    assertThat(codes(result.violations())).containsExactly("UNRESOLVABLE_SCHEMA_REFERENCE /s");
+  }
+
+  @Test
+  @DisplayName(
+      "§7.1 AC-10: a $ref cycle that never descends → SCHEMA_VIOLATION, never an exception")
+  void refCycle() {
+    CompiledSchema schema =
+        CompiledSchema.compile(
+                (JsonObject) json("{\"properties\": {\"q\": {\"$ref\": \"#/properties/q\"}}}"), "")
+            .value();
+    assertThat(schema.validate((JsonObject) json("{}"), "/parameters")).isEmpty();
+    assertThat(codes(schema.validate((JsonObject) json("{\"q\": 1}"), "/parameters")))
+        .containsExactly("SCHEMA_VIOLATION /parameters");
+  }
 }

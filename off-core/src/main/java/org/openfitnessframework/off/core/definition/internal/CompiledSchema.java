@@ -1,6 +1,7 @@
 package org.openfitnessframework.off.core.definition.internal;
 
 import com.networknt.schema.Error;
+import com.networknt.schema.InvalidSchemaRefException;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaLocation;
 import com.networknt.schema.SchemaRegistry;
@@ -43,7 +44,8 @@ public final class CompiledSchema {
    * Compiles a schema after checking that all its references stay inside it.
    *
    * <p>Violation codes: {@code UNRESOLVABLE_SCHEMA_REFERENCE} (at the offending member), {@code
-   * RESOURCE_LIMIT} (nested too deep), {@code INVALID_SCHEMA} (networknt cannot compile it).
+   * RESOURCE_LIMIT} (nested too deep), {@code INVALID_SCHEMA} (networknt cannot compile it, e.g. an
+   * invalid {@code pattern}).
    *
    * @param parameterSchema the schema
    * @param pointer the pointer of the schema, for violations
@@ -74,7 +76,15 @@ public final class CompiledSchema {
       Schema schema = registry.getSchema(SchemaLocation.of(BASE), node);
       schema.initializeValidators();
       return Validation.valid(new CompiledSchema(schema));
-    } catch (RuntimeException e) {
+    } catch (InvalidSchemaRefException e) {
+      // e.g. a fragment $ref inside a subschema with its own $id, resolved against that $id
+      return Validation.invalid(
+          new Violation(
+              ViolationCode.UNRESOLVABLE_SCHEMA_REFERENCE,
+              pointer,
+              "parameterSchema contains a reference that cannot be resolved inside the schema: "
+                  + e.getClass().getName()));
+    } catch (RuntimeException | StackOverflowError e) {
       return Validation.invalid(
           new Violation(
               ViolationCode.INVALID_SCHEMA,
@@ -88,7 +98,9 @@ public final class CompiledSchema {
    *
    * <p>Violation codes: {@code SCHEMA_VIOLATION} at {@code pointer} plus the instance location of
    * each schema error, with the schema keyword location in the message; {@code RESOURCE_LIMIT} if
-   * the instance is nested too deep. Ordered by pointer, then message.
+   * the instance is nested too deep. If the schema cannot be evaluated for this instance (e.g. a
+   * {@code $ref} cycle that never descends into the instance), one {@code SCHEMA_VIOLATION} at
+   * {@code pointer}; nothing is thrown. Ordered by pointer, then message.
    *
    * @param instance the instance, e.g. a record's {@code parameters}
    * @param pointer the pointer of the instance
@@ -99,8 +111,19 @@ public final class CompiledSchema {
     if (node == null) {
       return List.of(tooDeep(pointer, "parameters"));
     }
+    List<Error> errors;
+    try {
+      errors = schema.validate(node);
+    } catch (RuntimeException | StackOverflowError e) {
+      // e.g. a $ref cycle that never descends into the instance; the schema cannot decide
+      return List.of(
+          new Violation(
+              ViolationCode.SCHEMA_VIOLATION,
+              pointer,
+              "parameters cannot be evaluated against parameterSchema: " + e.getClass().getName()));
+    }
     List<Violation> violations = new ArrayList<>();
-    for (Error error : schema.validate(node)) {
+    for (Error error : errors) {
       violations.add(
           new Violation(
               ViolationCode.SCHEMA_VIOLATION,
