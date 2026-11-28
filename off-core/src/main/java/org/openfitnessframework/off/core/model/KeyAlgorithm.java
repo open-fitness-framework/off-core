@@ -1,0 +1,44 @@
+package org.openfitnessframework.off.core.model;
+
+import java.util.Optional;
+
+/**
+ * The signature algorithm of a trusted key (OFF 0.3 §8.2). The baseline binding allows only {@code
+ * ES256}.
+ *
+ * @see <a href="https://github.com/open-fitness-framework/off-specification">OFF 0.3 §8.2</a>
+ */
+public enum KeyAlgorithm {
+  /** {@code ES256}: ECDSA with P-256 and SHA-256. */
+  ES256("ES256");
+
+  private final String specName;
+
+  KeyAlgorithm(String specName) {
+    this.specName = specName;
+  }
+
+  /**
+   * Returns the exact string used in JSON.
+   *
+   * @return the specification name
+   */
+  public String specName() {
+    return specName;
+  }
+
+  /**
+   * Finds the constant for a JSON string (exact, case-sensitive).
+   *
+   * @param specName the string from JSON
+   * @return the constant, or empty if the string is not one of the specified values
+   */
+  public static Optional<KeyAlgorithm> fromSpecName(String specName) {
+    for (KeyAlgorithm value : values()) {
+      if (value.specName.equals(specName)) {
+        return Optional.of(value);
+      }
+    }
+    return Optional.empty();
+  }
+}
