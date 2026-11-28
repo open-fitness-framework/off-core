@@ -49,13 +49,14 @@ The order of violations is deterministic: document order, then code.
 
 ## Conformance adapter CLI
 
-- Non-interactive. Commands as defined by the `off-conformance` protocol: `evaluate`, `verify`, `validate`, `sign`, `info`.
-- **stdout:** only the result, as JCS JSON (one document, no trailing newline). `--pretty` gives indented output for humans; it is never used for comparison.
-- **stderr:** diagnostics and logs, never parsed.
-- **Exit codes:** exactly as specified by the `off-conformance` protocol. Until that exists:
-  - `0` success;
-  - `1` result is a rejection or evaluation error;
-  - `2` usage error;
-  - `3` internal error.
-- `info` reports the off-core version, the specification version (`0.3-draft`) and the supported extensions (none).
-- Artifacts are resolved only through the case's artifact index (local-directory resolver), never from the network.
+Follows the adapter protocol of the `off-conformance` briefing (§4.4); the case layout and result formats off-core reads and writes are proposed in [off-conformance#3](https://github.com/open-fitness-framework/off-conformance/issues/3). Details in PROJ-13.
+
+- Non-interactive. Commands: `evaluate|verify|validate|sign --case <dir> --out <file>` and `info --out <file>`.
+- **Result:** written only to the `--out` file, as JCS JSON (one document, no trailing newline); `sign` writes the JWS bytes. `--pretty` gives indented JSON for humans; it is never used for comparison.
+- **stdout:** empty. **stderr:** diagnostics and logs, never parsed.
+- **Exit codes:**
+  - `0` a result was written (also when the result is a rejection or an evaluation error);
+  - `2` usage error or invalid case content (harness failure);
+  - `3` internal error (harness failure).
+- `info` reports the off-core version, the specification version (`0.3-draft`), the conformance classes, the definitions supported with a plug-in, `genericSupport` and the supported extensions (none).
+- Artifacts are resolved only through the case's artifact index (`artifacts.json`, local-directory resolver), never from the network.

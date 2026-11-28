@@ -14,11 +14,11 @@ Next free ID: PROJ-17
 | PROJ-6 | Credential payload, ES256 signing (Signer SPI), strict verification | Product | Approved | [PROJ-6-es256-signing-verification](PROJ-6-es256-signing-verification/) |
 | PROJ-7 | Assertion definition checks and plug-in SPI | Product | Planned | [PROJ-7-definition-checks-plugins](PROJ-7-definition-checks-plugins/) |
 | PROJ-8 | Trust policy matching and constraint combination | Product | Planned | [PROJ-8-trust-policy-matching](PROJ-8-trust-policy-matching/) |
-| PROJ-9 | Evaluation A: inputs, authentication, time, dedup (steps 1–5) | Product | Roadmap | |
-| PROJ-10 | Evaluation B: matching, admission, aggregation, decision (steps 6–8) | Product | Roadmap | |
-| PROJ-11 | Producer helpers for reports, requests, profiles | Product | Roadmap | |
+| PROJ-9 | Evaluation A: inputs, authentication, time, dedup (steps 1–5) | Product | Planned | [PROJ-9-evaluation-inputs-authentication](PROJ-9-evaluation-inputs-authentication/) |
+| PROJ-10 | Evaluation B: matching, admission, aggregation, decision (steps 6–8) | Product | Planned | [PROJ-10-evaluation-matching-decision](PROJ-10-evaluation-matching-decision/) |
+| PROJ-11 | Producer helpers: records, report issuing, requests, pre-flight check | Product | Planned | [PROJ-11-producer-helpers](PROJ-11-producer-helpers/) |
 | PROJ-12 | Spec examples and guides as end-to-end tests | Product | Roadmap | |
-| PROJ-13 | Conformance adapter CLI | Product | Roadmap | |
+| PROJ-13 | Conformance adapter CLI | Product | Planned | [PROJ-13-conformance-adapter](PROJ-13-conformance-adapter/) |
 | PROJ-14 | Release to Maven Central | Product | Roadmap | |
 | PROJ-15 | Profiles, assertion definitions, trust policies, requests, decisions (model, validation, round trip) | Product | Deployed | [PROJ-15-profiles-policies-requests-decisions](PROJ-15-profiles-policies-requests-decisions/) |
 | PROJ-16 | Follow-up to the specification decisions (`requiredExtensions: []`, decided rules in docs) | Product | Planned | [PROJ-16-spec-decisions-follow-up](PROJ-16-spec-decisions-follow-up/) |
@@ -26,10 +26,10 @@ Next free ID: PROJ-17
 **Build order:**
 ```
 P0: PROJ-1 → PROJ-2 → PROJ-3 → PROJ-4 → PROJ-5 ∥ PROJ-15 → PROJ-6 ∥ PROJ-7 ∥ PROJ-16 → PROJ-8 → PROJ-9 → PROJ-10
-P1: PROJ-11 (needs PROJ-6, PROJ-15) → PROJ-12 (needs PROJ-10, PROJ-11) ∥ PROJ-13 (needs PROJ-10, PROJ-11) → PROJ-14 (needs PROJ-12)
+P1: PROJ-11 (needs PROJ-10) → PROJ-12 (needs PROJ-10, PROJ-11) ∥ PROJ-13 (needs PROJ-10, PROJ-11) → PROJ-14 (needs PROJ-12)
 Product features start as soon as PROJ-2 is done.
 ```
 
-Dependencies in detail: PROJ-4 ← 3 · PROJ-5 ← 4 · PROJ-15 ← 4 · PROJ-16 ← 15 · PROJ-6 ← 4, 5 · PROJ-7 ← 5, 15 · PROJ-8 ← 6, 15 · PROJ-9 ← 6, 7, 8 · PROJ-10 ← 9 · PROJ-11 ← 6, 15 · PROJ-12 ← 10, 11 · PROJ-13 ← 10, 11 · PROJ-14 ← 12
+Dependencies in detail: PROJ-4 ← 3 · PROJ-5 ← 4 · PROJ-15 ← 4 · PROJ-16 ← 15 · PROJ-6 ← 4, 5 · PROJ-7 ← 5, 15 · PROJ-8 ← 6, 15 · PROJ-9 ← 6, 7, 8 · PROJ-10 ← 9 · PROJ-11 ← 10 · PROJ-12 ← 10, 11 · PROJ-13 ← 10, 11 · PROJ-14 ← 12
 
 **Status:** Roadmap (planned) → Planned (spec done) → Architected → In Progress → In Review → Approved (QA passed) → Deployed

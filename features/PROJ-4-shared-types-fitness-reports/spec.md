@@ -73,7 +73,7 @@
 - [ ] AC-33: Given an evidence item, then `id` is a local identifier, `resource` an `ArtifactRef`, `href` an HTTPS URI, `mediaType` a media type of the form `type/subtype` with optional parameters (RFC 6838 / RFC 9110 syntax, no registry check; otherwise `INVALID_MEDIA_TYPE`), `role` one of `log`, `result`, `reference`, `method`, `other`, and optionally `description` (any string).
 
 ### Extensions (§2.2)
-- [ ] AC-34: Given `requiredExtensions` absent or `[]`, then it is accepted.
+- [ ] AC-34: Given `requiredExtensions` absent or `[]`, then it is accepted. _(Superseded by PROJ-16 AC-1: `[]` is `EMPTY_ARRAY`.)_
 - [ ] AC-35: Given `requiredExtensions` with entries, then each entry is reported as `UNSUPPORTED_EXTENSION` at its pointer; entries must also be absolute URIs (`INVALID_URI`) and unique (`DUPLICATE_EXTENSION`).
 - [ ] AC-36: Given extension fields together with a declaration in `requiredExtensions` (`credentialStatus`, `scope.kind` `selection`, `coverage.kind` `sampled`), then only the `UNSUPPORTED_EXTENSION` violations are reported; the extension fields themselves are not validated.
 - [ ] AC-37: Given extension fields without a declaration, then `UNDECLARED_EXTENSION` is reported at the field (`/credentialStatus`, `/…/scope/kind`, `/…/coverage/kind`).
@@ -118,3 +118,4 @@
 - Full round trip in one feature: read, build in code (same checks), convert back to a JSON tree. JCS bytes come from PROJ-5; the model does not keep the original JSON (2026-11-28).
 - Fields the spec leaves open: identifiers are absolute URIs, report `id`/`corrects` HTTPS without fragment, `issuer`/`href` HTTPS, `result.reason` only `EXECUTION_ERROR`/`INCONCLUSIVE` with `earl:cantTell`, `mediaType` syntax-checked only (2026-11-28).
 - Fine-grained off-core codes with a documented mapping; structural errors map to `INVALID_VALUE` provisionally until the spec names a code (2026-11-28).
+- Superseded in part by PROJ-16 (2026-11-28): the specification issues are decided; unknown members (off-specification#10), field formats, `result.reason`, `mediaType` and the `INVALID_VALUE` mapping (#11) are decided rules, and `requiredExtensions: []` is rejected with `EMPTY_ARRAY` (AC-34 superseded by PROJ-16 AC-1).

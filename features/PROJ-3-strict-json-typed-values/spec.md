@@ -108,3 +108,4 @@
 - Two levels of codes: fine-grained off-core codes with a documented mapping to spec reason codes. Syntax/encoding/limit errors stop reading; everything else is collected (2026-11-28).
 - Type or unit mismatch in a comparison is an error, never `false`, so `ne` cannot pass by accident (2026-11-28).
 - Timestamps exactly `YYYY-MM-DDTHH:MM:SSZ`, years 0001–9999, no offsets, no leap seconds; exact round trip (2026-11-28).
+- Superseded in part by PROJ-16 (2026-11-28): the specification issues are decided; absolute URIs with fragment (off-specification#7), ASCII `iri` values (#8) and integer notation (#9) are now the rules of §4.1/§4.2, no longer interim behaviour.
