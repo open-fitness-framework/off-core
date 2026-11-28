@@ -65,3 +65,9 @@ No. This is a library feature without storage, service or network.
 - **String limit counted in UTF-8 bytes after unescaping** | **Alternative:** count characters | **Trade-off:** "1 MiB" in the spec reads as bytes; bytes are also what a producer controls (2026-11-28)
 - **`INVALID_URI` for bad `unit`/`iri` values inside a typed value** | **Alternative:** `INVALID_TYPED_VALUE` | **Trade-off:** reuses the AC-17 rule and code (AC-26 refers to it), the caller maps it to its reason code (2026-11-28)
 - **`Violation` carries an optional `SourcePosition`** | **Alternative:** position only in the message | **Trade-off:** one more optional field, but producers and tests can rely on byte offset/line/column (2026-11-28)
+
+## Implementation
+- Built as planned: `Validation`, `Violation`, `ViolationCode`, `SourcePosition` in the base package; `json` (reader, tree, limits, pointers, integer-only check) and `value` (URIs, identifiers, typed values, timestamps, durations). The module now exports `json` and `value`; `json.internal` stays hidden. JSpecify is `requires static transitive`, because `@Nullable` appears in the public API.
+- **Deviation – exact comparison without `BigDecimal`:** QA showed that comparing two 1 MiB `integer`/`decimal` strings via `BigInteger`/`BigDecimal` took about 30 seconds (the conversion is quadratic). Comparisons now work directly on the validated strings in linear time; a test checks they agree with `BigDecimal.compareTo`. The accessors `decimalValue()`/`integerValue()` still convert on request.
+- **Deviation – positions and pointers built on demand:** the reader stores only one pointer token per open container and counts columns incrementally, so 50,000 nesting levels or 100,000 duplicate members stay linear in time and memory.
+- The integer-only check walks the subtree with an explicit stack as well, so caller-defined deep trees cannot overflow the Java stack.
