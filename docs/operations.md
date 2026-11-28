@@ -105,6 +105,9 @@ The GPG primary key is not a CI secret: it exists only in the offline copy (sect
 ## 10. Runbooks
 
 - **CI red on `main`:** read the failing check in the Actions summary and fix it in a PR. Nothing is deployed, so there is nothing to roll back.
+- **PR behind `main`, or "This branch cannot be rebased due to conflicts":** the `main` ruleset allows only rebase merges and requires branches to be up to date. Update a PR branch **with rebase**: `gh pr update-branch <n> --rebase`, or in the web UI the arrow next to "Update branch" → "Update with rebase". The plain "Update branch" button adds a merge commit; GitHub then has to replay the original commits onto `main` for the rebase merge, which fails as soon as they conflict, and Dependabot stops maintaining a branch someone else has pushed to.
+  - Conflicts are usually neighbouring lines in `features/INDEX.md` (status lines of features built in parallel) or in the parent POM (version properties). Resolve them by rebasing the branch locally, keeping both sides' lines, and pushing with `--force-with-lease`. On a factory branch (`factory/<issue>`) do this only while the factory is not working on it (label `factory:review` or later).
+  - Dependabot PRs: comment `@dependabot rebase`, or `@dependabot recreate` if someone else has pushed to the branch.
 - **Release (after PROJ-14):** set the version in the POMs, tag `vX.Y.Z` on `main`, approve the `release` environment, check the artifacts on Maven Central, bump to the next `-SNAPSHOT`.
 - **Bad release:** Maven Central artifacts cannot be deleted. Publish a fixed patch release and mark the bad version in the release notes and the README.
 - **Vulnerability in a dependency:** merge the Dependabot PR (or upgrade by hand), then make a patch release.
