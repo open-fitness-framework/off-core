@@ -22,14 +22,21 @@ import org.openfitnessframework.off.core.value.TypedValue;
 /**
  * Test plug-in for the §7.3 example definition (height completeness): the value must equal {@code
  * presentRecords / eligibleRecords} truncated downward to 12 decimal places.
+ *
+ * <p>Public so that the end-to-end tests of the specification examples (PROJ-12) can use it.
  */
-final class HeightCompletenessPlugin implements DefinitionPlugin {
+public final class HeightCompletenessPlugin implements DefinitionPlugin {
 
   private static final Pattern COUNT = Pattern.compile("0|[1-9][0-9]*");
 
   private final ArtifactRef definition;
 
-  HeightCompletenessPlugin(ArtifactRef definition) {
+  /**
+   * Creates the plug-in for a definition.
+   *
+   * @param definition the exact reference of the height-completeness definition
+   */
+  public HeightCompletenessPlugin(ArtifactRef definition) {
     this.definition = definition;
   }
 
