@@ -53,7 +53,7 @@
 - [ ] AC-15: Given a definition, then `id` is an absolute URI, `version`, `name`, `assessedProperty` and `interpretation` are non-empty strings, `kind` is `test` or `measurement`, and `indeterminateCases` is an array of strings (may be empty).
 - [ ] AC-16: Given `kind` `measurement`, then `valueType` (`boolean`, `decimal`, `integer`, `string`, `iri`) is required; given `kind` `test`, then `valueType`, `unit` and `range` must be absent; otherwise `DEFINITION_FORM_MISMATCH`.
 - [ ] AC-17: Given `valueType` `decimal` or `integer`, then `unit` (absolute URI) is required; for other value types it must be absent; otherwise `DEFINITION_FORM_MISMATCH`.
-- [ ] AC-18: Given `range`, then it has optionally `minimum` and `maximum`, each a typed value of `valueType` and, for numeric types, with exactly the definition's `unit`; a different type or unit is `DEFINITION_FORM_MISMATCH`; `minimum` greater than `maximum` (exact comparison) is `INVALID_RANGE`; `range` with `valueType` `boolean`, `string` or `iri` is `DEFINITION_FORM_MISMATCH`.
+- [ ] AC-18: Given `range`, then it has optionally `minimum` and `maximum`, each a string in the representation of `valueType` (§7.1, §4.2): a decimal string for `decimal`, an integer string for `integer`; the unit is the definition's `unit`. A bound that is not a string is `WRONG_JSON_TYPE`, one that violates the grammar is `INVALID_DECIMAL` / `INVALID_INTEGER_STRING` at its pointer; `minimum` greater than `maximum` (exact comparison) is `INVALID_RANGE`; `range` with `valueType` `boolean`, `string` or `iri` is `DEFINITION_FORM_MISMATCH`. _(Revised 2026-11-29: bounds were wrongly specified as typed value objects.)_
 - [ ] AC-19: Given `parameterSchema`, then it must be a JSON object that is a valid JSON Schema draft 2020-12 document, checked against the metaschema without loading any remote `$ref`; otherwise `INVALID_SCHEMA` at `/parameterSchema` (with the metaschema's location in the message).
 - [ ] AC-20: Given `requiredDetails`, `dependencies` and `dimension`, then `requiredDetails` is an object whose values are strings, `dependencies` an array of `ArtifactRef`s, and `dimension` an absolute URI.
 
@@ -94,7 +94,7 @@
 - EC-2: Requirement `condition` `{"operator": "ne", "expected": {"type": "boolean", "value": false}}` → valid.
 - EC-3: Requirement with `evidence: {}` → valid (no constraint).
 - EC-4: Profile `allowedCoverage: []` → valid here (no admissible coverage; consequence handled in evaluation).
-- EC-5: Definition `kind` `measurement`, `valueType` `decimal`, `unit` missing → `DEFINITION_FORM_MISMATCH` at the definition; `range` `{"minimum": {"type":"decimal","value":"1","unit":"…/M"}}` with definition unit `…/KiloM` → `DEFINITION_FORM_MISMATCH`.
+- EC-5: Definition `kind` `measurement`, `valueType` `decimal`, `unit` missing → `DEFINITION_FORM_MISMATCH` at the definition; `range` `{"minimum": "1.0"}` with `valueType` `integer` → `INVALID_INTEGER_STRING` at `/range/minimum`; `range` `{"minimum": {"type": "decimal", "value": "1", "unit": "…/M"}}` (typed value object) → `WRONG_JSON_TYPE` at `/range/minimum`.
 - EC-6: Definition `range` with `minimum` equal to `maximum` → valid.
 - EC-7: `parameterSchema` `{"type": "strng"}` → `INVALID_SCHEMA`; `{"$ref": "https://example.org/s.json"}` → valid as a schema document, no network access.
 - EC-8: Policy key with `x` of 31 or 33 bytes, padding `=`, or a point not on the curve → `INVALID_KEY`.
@@ -127,3 +127,4 @@
 - Trust policy keys: exact public P-256 JWK, point on curve, a private component `d` gets an explicit `INVALID_KEY`; issuers and key IDs unique across the policy (2026-11-28).
 - Decisions: status consistency is checked here; reason codes are checked for syntax only, since §11 lists examples and extensions add codes; `advisory` and `statusChecks` are `UNSUPPORTED_EXTENSION` because decisions cannot declare extensions (2026-11-28).
 - Superseded in part by PROJ-16 (2026-11-28): the specification issues are decided; `requiredExtensions: []` is rejected with `EMPTY_ARRAY` in trust policies and requests too, `classification` is a free JSON object (§5.1) and decision extension members follow §11 (off-specification#10, #11).
+- Revision 2026-11-29 (factory finding in issue #59): the bounds of a definition's `range` are strings in the representation of `valueType`, as §7.1 says and every example of the specification writes (`"range": {"minimum": "0", "maximum": "1"}`), not typed value objects. AC-18 and EC-5 revised, IDs unchanged; the reader, writer and tests are adjusted in the PROJ-12 pull request (2026-11-29).
