@@ -100,3 +100,10 @@ No. Library feature without storage, service or network.
   own; the label only adds a caveat, never removes one (2026-11-29)
 - **Version via templating plugin** | **Alternative:** manifest `Implementation-Version` |
   **Trade-off:** the manifest is not available in unit tests and needs a JAR (2026-11-29)
+
+## Implementation notes
+- Built as planned in the new exported package `org.openfitnessframework.off.core.produce`: façades `Records`, `EvidenceItems`, `ReportIssuer`, `RequestAssembler`, `Preflight`; values `RecordDraft`, `ArtifactBytes`, `IssuedReport`, `AssembledRequest`; package-private `Json` helper and the generated `OffCoreVersion`.
+- `EvidenceItems.item(id, resourceId, bytes, href, mediaType, role[, description])`; `ReportIssuer.issue(...)` returns `Validation<IssuedReport>` (credential, JWS, ref, and `artifact()` for the assembler).
+- Pre-flight signature: `Preflight.check(profile, trustPolicy, reports, definitions, requestId, evaluatedAt)`; the request id is passed in like in AC-9. Public constants `DECISION_ID_PREFIX`, `EVALUATOR_ID`, `EVALUATOR`, `SELF_POLICY_ID_PREFIX`, `SELF_POLICY_VERSION`, `SELF_POLICY_LIMITATION`.
+- A first report whose compact form is broken gives `MALFORMED_JWS` at `/reports/0`; payload violations get the prefix `/reports/0`. An `evaluatedAt` with fractional seconds is reported as `INVALID_TIMESTAMP` at `/evaluatedAt` (found in QA, Javadoc corrected).
+- Build: `templating-maven-plugin` 3.2.0 (version property in the parent POM) generates `OffCoreVersion` from `off-core/src/main/java-templates`.

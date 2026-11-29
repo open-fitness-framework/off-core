@@ -48,7 +48,7 @@ public final class RequestAssembler {
   /**
    * Assembles a request and an in-memory resolver.
    *
-   * @param requestId the request {@code id}, an HTTPS URI; also its retrieval id in the resolver
+   * @param requestId the request {@code id}, an absolute URI; also its retrieval id in the resolver
    * @param subject the snapshot to evaluate
    * @param scope the scope
    * @param evaluatedAt the evaluation instant

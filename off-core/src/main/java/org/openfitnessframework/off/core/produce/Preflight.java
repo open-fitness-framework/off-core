@@ -89,19 +89,20 @@ public final class Preflight {
    * <p>Instead of a decision, the violations are returned if the profile or policy is invalid
    * (pointers prefixed {@code /profile}, {@code /trustPolicy}), if the first report's payload
    * cannot be decoded ({@code MALFORMED_JWS}) or read (its codes; pointers prefixed {@code
-   * /reports/0}), or if the request cannot be built (e.g. {@code requestId} not an HTTPS URI,
-   * pointers into the request).
+   * /reports/0}), or if the request cannot be built (pointers into the request, e.g. {@code
+   * INVALID_URI} at {@code /id}, {@code INVALID_TIMESTAMP} at {@code /evaluatedAt} for fractional
+   * seconds).
    *
    * @param profile the profile bytes and retrieval id
    * @param trustPolicy the trust policy bytes and retrieval id: the consumer's, or a {@link
    *     #selfPolicy}
    * @param reports the signed report JWS bytes and retrieval ids, at least one
    * @param definitions the supported assertion definitions (PROJ-7)
-   * @param requestId the {@code id} of the assembled request, an HTTPS URI
+   * @param requestId the {@code id} of the assembled request, an absolute URI
    * @param evaluatedAt the evaluation instant, whole seconds; also the {@code decidedAt}
    * @return the decision, or the violations
    * @throws IllegalArgumentException if {@code reports} is empty (subject and scope come from the
-   *     first report), or {@code evaluatedAt} is not a valid timestamp
+   *     first report)
    */
   public static Validation<FitnessDecision> check(
       ArtifactBytes profile,
