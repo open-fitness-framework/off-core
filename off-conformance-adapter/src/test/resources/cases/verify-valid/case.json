@@ -1,0 +1,19 @@
+{
+  "description": "The Appendix A report verifies with the A.3 policy.",
+  "inputs": {
+    "report": {
+      "id": "https://validator.example/reports/2026-0042.jwt",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "10dd40e06dfc207989a7ecb16e681f2ddd0b90576793fe47c860ecbf29690f11"
+      }
+    },
+    "trustPolicy": {
+      "id": "https://city.example/policies/off/3.json",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "645d25f48e242cf99079ed1481e33e9c0d2ba07910145d375e9ec62f0944cf4a"
+      }
+    }
+  }
+}
