@@ -1,0 +1,20 @@
+{
+  "artifacts": [
+    {
+      "id": "https://city.example/policies/off/3.json",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "645d25f48e242cf99079ed1481e33e9c0d2ba07910145d375e9ec62f0944cf4a"
+      },
+      "path": "trust-policy.json"
+    },
+    {
+      "id": "https://validator.example/reports/2026-0042.jwt",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "7140a7a920b4f84e6c21a94b895744ac926e84f6f4a2390e5e8435e0cb5a49dc"
+      },
+      "path": "report.jwt"
+    }
+  ]
+}

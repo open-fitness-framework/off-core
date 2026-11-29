@@ -1,0 +1,13 @@
+{
+  "description": "The A.1 profile without purpose and with an unknown member is invalid.",
+  "inputs": {
+    "object": {
+      "id": "https://profiles.example.org/building-heights/1.0.0.json",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "a5ed329dac6cbab7e33338e312253bf14190c9baebe8e40e5cccd6b82850ccd7"
+      }
+    },
+    "type": "FitnessProfile"
+  }
+}

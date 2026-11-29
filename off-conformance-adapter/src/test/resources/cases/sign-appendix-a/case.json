@@ -1,0 +1,24 @@
+{
+  "description": "Signs the Appendix A report body with the TEST ONLY issuer key.",
+  "inputs": {
+    "reportBody": {
+      "id": "https://validator.example/reports/2026-0042/body.json",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "5bbd8adaf169266a1f8b0fa31abc0bebd5465f6edc17c0cda6bed239aaa6322a"
+      }
+    },
+    "id": "https://validator.example/reports/2026-0042",
+    "issuer": "https://validator.example/issuer",
+    "validFrom": "2026-11-02T10:00:00Z",
+    "validUntil": "2027-11-02T10:00:00Z",
+    "kid": "https://validator.example/issuer#key-1",
+    "privateKey": {
+      "id": "https://validator.example/keys/TEST-ONLY-issuer.private.jwk.json",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "3774b2f17fc424e307f1f2893de89bb3b9958968f10ac4bdab06be24a16d8331"
+      }
+    }
+  }
+}
