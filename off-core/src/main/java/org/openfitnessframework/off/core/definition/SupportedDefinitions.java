@@ -330,7 +330,9 @@ public final class SupportedDefinitions {
     if (range == null) {
       return;
     }
-    TypedValue minimum = range.minimum();
+    // the definition was read without violations, so the bounds fit its numeric type and unit
+    String unit = Objects.requireNonNull(definition.unit());
+    TypedValue minimum = range.minimum(valueType, unit);
     if (minimum != null && isFalse(TypedValues.compare(value, ComparisonOperator.GTE, minimum))) {
       problems.add(
           new Violation(
@@ -338,7 +340,7 @@ public final class SupportedDefinitions {
               "/value",
               "value " + value.value() + " is below the minimum " + minimum.value()));
     }
-    TypedValue maximum = range.maximum();
+    TypedValue maximum = range.maximum(valueType, unit);
     if (maximum != null && isFalse(TypedValues.compare(value, ComparisonOperator.LTE, maximum))) {
       problems.add(
           new Violation(

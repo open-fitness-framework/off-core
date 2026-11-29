@@ -116,12 +116,7 @@ final class ProduceFixtures {
                 + " \"string\", \"minLength\": 1}}}, \"interpretation\": \"present / eligible.\","
                 + " \"indeterminateCases\": [], \"valueType\": \"decimal\", \"unit\": \""
                 + UNITLESS
-                + "\", \"range\": {\"minimum\": {\"type\": \"decimal\", \"value\": \"0\","
-                + " \"unit\": \""
-                + UNITLESS
-                + "\"}, \"maximum\": {\"type\": \"decimal\", \"value\": \"1\", \"unit\": \""
-                + UNITLESS
-                + "\"}}, \"requiredDetails\": {\"eligibleRecords\": \"Eligible records.\","
+                + "\", \"range\": {\"minimum\": \"0\", \"maximum\": \"1\"}, \"requiredDetails\": {\"eligibleRecords\": \"Eligible records.\","
                 + " \"presentRecords\": \"Records with the attribute.\"}}");
   }
 

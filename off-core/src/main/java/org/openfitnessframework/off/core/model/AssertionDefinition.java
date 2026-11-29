@@ -40,7 +40,8 @@ import org.openfitnessframework.off.core.value.ValueType;
  * @param indeterminateCases the indeterminate cases, may be empty
  * @param valueType the value type; required for a measurement, absent for a test
  * @param unit the unit URI; required for {@code decimal} and {@code integer}, otherwise absent
- * @param range the optional inclusive range of a numeric measurement
+ * @param range the optional inclusive range of a numeric measurement; its bounds are value strings
+ *     of {@code valueType} ({@code INVALID_DECIMAL} / {@code INVALID_INTEGER_STRING} otherwise)
  * @param requiredDetails optional required {@code details} members with their descriptions
  * @param dependencies optional semantically relevant dependencies
  * @param dimension optional DQV dimension URI

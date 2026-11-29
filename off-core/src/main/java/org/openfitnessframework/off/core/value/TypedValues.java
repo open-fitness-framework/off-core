@@ -229,8 +229,35 @@ public final class TypedValues {
     return 0;
   }
 
-  /** Tells whether a value string is valid for the type; used by {@link TypedValue}. */
-  static boolean isValidValue(ValueType type, String value) {
+  /**
+   * Compares two numeric value strings exactly (OFF 0.3 §4.2), for example the bounds of a
+   * definition's {@code range}. Integer strings are decimal strings, so both may be mixed.
+   *
+   * @param left a decimal or integer string
+   * @param right a decimal or integer string
+   * @return a negative number, zero or a positive number as {@code left} is below, equal to or
+   *     above {@code right} (same result as {@code BigDecimal.compareTo})
+   * @throws IllegalArgumentException if a string is not a decimal string
+   */
+  public static int compareNumericValues(String left, String right) {
+    for (String value : List.of(left, right)) {
+      if (!isDecimal(value)) {
+        throw new IllegalArgumentException("not a decimal string: " + value);
+      }
+    }
+    return compareDecimalStrings(left, right);
+  }
+
+  /**
+   * Tells whether a value string is valid for the type (OFF 0.3 §4.2), for example a bound of a
+   * definition's {@code range}: the decimal or integer grammar, {@code true}/{@code false} for
+   * {@code boolean}, an absolute URI for {@code iri}, any string for {@code string}.
+   *
+   * @param type the value type
+   * @param value the value string
+   * @return {@code true} if the string is a valid value of the type
+   */
+  public static boolean isValidValue(ValueType type, String value) {
     return switch (type) {
       case BOOLEAN -> value.equals("true") || value.equals("false");
       case DECIMAL -> isDecimal(value);

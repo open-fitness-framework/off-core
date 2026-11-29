@@ -62,11 +62,7 @@ final class DefinitionFixtures {
             + " \"valueType\": \"decimal\", \"unit\": \""
             + UNITLESS
             + "\","
-            + " \"range\": {\"minimum\": {\"type\": \"decimal\", \"value\": \"0\", \"unit\": \""
-            + UNITLESS
-            + "\"}, \"maximum\": {\"type\": \"decimal\", \"value\": \"1\", \"unit\": \""
-            + UNITLESS
-            + "\"}},"
+            + " \"range\": {\"minimum\": \"0\", \"maximum\": \"1\"},"
             + " \"requiredDetails\": {\"eligibleRecords\": \"Number of eligible records.\","
             + " \"presentRecords\": \"Number of records with the attribute.\"}}");
   }
@@ -99,10 +95,7 @@ final class DefinitionFixtures {
             + " \"interpretation\": \"Sum of segments.\", \"indeterminateCases\": [],"
             + " \"valueType\": \"integer\", \"unit\": \""
             + KM
-            + "\", \"range\": {\"minimum\": {\"type\": \"integer\", \"value\": \"10\", \"unit\":"
-            + " \""
-            + KM
-            + "\"}}}");
+            + "\", \"range\": {\"minimum\": \"10\"}}");
   }
 
   static byte[] bytes(JsonValue tree) {
