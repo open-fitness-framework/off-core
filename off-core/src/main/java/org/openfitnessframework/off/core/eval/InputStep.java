@@ -98,7 +98,7 @@ final class InputStep {
           new DecisionError(
               POLICY_UNAVAILABLE,
               document
-                  + ": the trustPolicy of the request (id and sha-256 "
+                  + ": trustPolicy at \"/trustPolicy\" of the request (sha-256 "
                   + ref.digest().value()
                   + ") is not one of the policies authorized by the application"));
       return null;
@@ -170,7 +170,7 @@ final class InputStep {
       errors.add(
           new DecisionError(
               INVALID_REQUEST,
-              "request: purpose \""
+              "request: purpose at \"/purpose\": \""
                   + request.purpose()
                   + "\" differs from the profile's purpose.id \""
                   + profile.purpose().id()
@@ -181,7 +181,7 @@ final class InputStep {
       errors.add(
           new DecisionError(
               INVALID_REQUEST,
-              "request: requiredExtensions "
+              "request: requiredExtensions at \"/requiredExtensions\": "
                   + set(request.requiredExtensions())
                   + " differ from the union of the profile's and the policy's "
                   + union(profile.requiredExtensions(), policy.requiredExtensions())));

@@ -226,7 +226,9 @@ class InputStepTest {
     PreparationResult result =
         EvaluationPreparation.prepare(
             c.requestBytes(), resolver, Set.of(other), c.definitions, c.limits);
-    assertThat(codes(errors(result))).isEqualTo("POLICY_UNAVAILABLE");
+    List<DecisionError> errors = errors(result);
+    assertThat(codes(errors)).isEqualTo("POLICY_UNAVAILABLE");
+    assertThat(errors.getFirst().message()).contains("\"/trustPolicy\"");
     assertThat(resolver.ids).containsExactly(PROFILE_ID);
   }
 
@@ -421,7 +423,7 @@ class InputStepTest {
     Case c = new Case().request(r -> with(r, "/purpose", "\"https://purposes.example.org/other\""));
     List<DecisionError> errors = c.errors();
     assertThat(codes(errors)).isEqualTo("INVALID_REQUEST");
-    assertThat(errors.getFirst().message()).contains("purpose");
+    assertThat(errors.getFirst().message()).contains("\"/purpose\"");
   }
 
   @Test
