@@ -50,11 +50,7 @@ class AssertionDefinitionTest {
                 + " \"valueType\": \"decimal\", \"unit\": \""
                 + KM
                 + "\","
-                + " \"range\": {\"minimum\": {\"type\": \"decimal\", \"value\": \"0\", \"unit\": \""
-                + KM
-                + "\"}, \"maximum\": {\"type\": \"decimal\", \"value\": \"100000.5\", \"unit\": \""
-                + KM
-                + "\"}},"
+                + " \"range\": {\"minimum\": \"0\", \"maximum\": \"100000.5\"},"
                 + " \"requiredDetails\": {\"segments\": \"Number of segments.\", \"crs\": \"CRS used.\"},"
                 + " \"dependencies\": [{\"id\": \"https://schemas.example.org/roads/1\", \"digest\":"
                 + " {\"algorithm\": \"sha-256\", \"value\":"
@@ -240,94 +236,84 @@ class AssertionDefinitionTest {
   }
 
   @Test
-  @DisplayName("§7.1 AC-18 EC-5 EC-6: range bounds, units and order")
+  @DisplayName("§7.1 AC-18 EC-5 EC-6: range bounds are value strings of valueType, in order")
   void range() {
     String r = "/range";
+    // EC-5: a typed value object is not a bound
     assertDefinition(
         with(
             measurement(),
             r + "/minimum",
             "{\"type\": \"decimal\", \"value\": \"1\", \"unit\": \"" + M + "\"}"),
-        v(DEFINITION_FORM_MISMATCH, r + "/minimum"));
-    assertDefinition(
-        with(
-            measurement(),
-            r + "/maximum",
-            "{\"type\": \"integer\", \"value\": \"1\", \"unit\": \"" + KM + "\"}"),
-        v(DEFINITION_FORM_MISMATCH, r + "/maximum"));
-    assertDefinition(
-        with(
-            measurement(),
-            r + "/minimum",
-            "{\"type\": \"decimal\", \"value\": \"100000.50000001\", \"unit\": \"" + KM + "\"}"),
-        v(INVALID_RANGE, r));
-    // exact comparison: no binary floating point
-    JsonValue exact =
-        with(
-            measurement(),
-            r + "/minimum",
-            "{\"type\": \"decimal\", \"value\": \"0.30000000000000001\", \"unit\": \""
-                + KM
-                + "\"}");
-    assertDefinition(
-        with(
-            exact,
-            r + "/maximum",
-            "{\"type\": \"decimal\", \"value\": \"0.3\", \"unit\": \"" + KM + "\"}"),
-        v(INVALID_RANGE, r));
-    assertDefinition(
-        with(
-            measurement(),
-            r + "/minimum",
-            "{\"type\": \"decimal\", \"value\": \"100000.50\", \"unit\": \"" + KM + "\"}"));
-    assertDefinition(with(measurement(), r, "{}"));
-    assertDefinition(without(measurement(), r + "/maximum"));
-    assertDefinition(with(measurement(), r + "/step", "1"), v(UNKNOWN_MEMBER, r + "/step"));
+        v(WRONG_JSON_TYPE, r + "/minimum"));
     assertDefinition(with(measurement(), r + "/minimum", "0"), v(WRONG_JSON_TYPE, r + "/minimum"));
     assertDefinition(
-        with(
-            measurement(),
-            r + "/minimum",
-            "{\"type\": \"decimal\", \"value\": \"1e3\", \"unit\": \"" + KM + "\"}"),
-        v(INVALID_DECIMAL, r + "/minimum/value"));
+        with(measurement(), r + "/maximum", "true"), v(WRONG_JSON_TYPE, r + "/maximum"));
+    assertDefinition(
+        with(measurement(), r + "/minimum", "\"100000.50000001\""), v(INVALID_RANGE, r));
+    // exact comparison: no binary floating point
+    JsonValue exact = with(measurement(), r + "/minimum", "\"0.30000000000000001\"");
+    assertDefinition(with(exact, r + "/maximum", "\"0.3\""), v(INVALID_RANGE, r));
+    // EC-6: equal bounds (numerically) are valid
+    assertDefinition(with(measurement(), r + "/minimum", "\"100000.50\""));
+    assertDefinition(with(measurement(), r, "{}"));
+    assertDefinition(without(measurement(), r + "/maximum"));
+    assertDefinition(with(measurement(), r + "/step", "\"1\""), v(UNKNOWN_MEMBER, r + "/step"));
+    for (String bad : List.of("1e3", "01", "-0", "1.", ".5", "+1", "", "km")) {
+      assertDefinition(
+          with(measurement(), r + "/minimum", "\"" + bad + "\""),
+          v(INVALID_DECIMAL, r + "/minimum"));
+    }
     assertDefinition(with(measurement(), r, "[]"), v(WRONG_JSON_TYPE, r));
     for (String type : List.of("boolean", "string", "iri")) {
       JsonValue d = without(measurement(), "/unit");
       assertDefinition(with(d, "/valueType", "\"" + type + "\""), v(DEFINITION_FORM_MISMATCH, r));
     }
-    JsonValue integer =
-        with(
-            integerMeasurement(),
-            r,
-            "{\"minimum\": {\"type\": \"integer\", \"value\": \"10\", \"unit\": \""
-                + KM
-                + "\"},"
-                + " \"maximum\": {\"type\": \"integer\", \"value\": \"9\", \"unit\": \""
-                + KM
-                + "\"}}");
-    assertDefinition(integer, v(INVALID_RANGE, r));
-    // without a valid valueType, bounds are only compared with each other
+    // integer: integer strings only (EC-5), then the order
+    assertDefinition(with(integerMeasurement(), r, "{\"minimum\": \"-3\", \"maximum\": \"10\"}"));
+    assertDefinition(
+        with(integerMeasurement(), r, "{\"minimum\": \"1.0\"}"),
+        v(INVALID_INTEGER_STRING, r + "/minimum"));
+    assertDefinition(
+        with(integerMeasurement(), r, "{\"minimum\": \"1\", \"maximum\": \"-0\"}"),
+        v(INVALID_INTEGER_STRING, r + "/maximum"));
+    assertDefinition(
+        with(integerMeasurement(), r, "{\"minimum\": \"10\", \"maximum\": \"9\"}"),
+        v(INVALID_RANGE, r));
+    JsonValue integer = with(integerMeasurement(), r, "{\"minimum\": \"0\", \"maximum\": \"9\"}");
+    assertThat(AssertionDefinition.read(integer).value().toJson()).isEqualTo(integer);
+    // without a valid valueType, bounds are read as decimal strings and compared
     JsonValue noType = without(measurement(), "/valueType");
     assertDefinition(
-        with(
-            noType,
-            r + "/maximum",
-            "{\"type\": \"integer\", \"value\": \"1\", \"unit\": \"" + KM + "\"}"),
+        with(noType, r + "/maximum", "\"1.5x\""),
         v(DEFINITION_FORM_MISMATCH, ""),
-        v(DEFINITION_FORM_MISMATCH, r + "/maximum"));
+        v(INVALID_DECIMAL, r + "/maximum"));
+    assertDefinition(
+        with(noType, r + "/maximum", "\"-1\""),
+        v(DEFINITION_FORM_MISMATCH, ""),
+        v(INVALID_RANGE, r));
   }
 
   @Test
-  @DisplayName("§7.1 AC-18: a range read on its own has numeric bounds of one type and unit")
+  @DisplayName("§7.1 AC-18: a range read on its own has decimal string bounds in order")
   void rangeAlone() {
-    TypedValue km = new TypedValue(ValueType.DECIMAL, "1", KM);
-    TypedValue m = new TypedValue(ValueType.DECIMAL, "2", M);
-    TypedValue text = new TypedValue(ValueType.STRING, "a", null);
-    assertViolations(ValueRange.of(km, m), v(DEFINITION_FORM_MISMATCH, "/maximum"));
-    assertViolations(ValueRange.of(text, null), v(DEFINITION_FORM_MISMATCH, "/minimum"));
+    assertViolations(ValueRange.of("1", "x"), v(INVALID_DECIMAL, "/maximum"));
+    assertViolations(ValueRange.of("3", "1.5"), v(INVALID_RANGE, ""));
     assertViolations(
-        ValueRange.of(new TypedValue(ValueType.DECIMAL, "3", KM), km), v(INVALID_RANGE, ""));
+        ValueRange.read(json("{\"minimum\": {\"type\": \"decimal\", \"value\": \"1\"}}")),
+        v(WRONG_JSON_TYPE, "/minimum"));
     assertThat(ValueRange.of(null, null).value().toJson().members()).isEmpty();
+    ValueRange range = ValueRange.of("1", "2.5").value();
+    assertThat(range.toJson()).isEqualTo(json("{\"minimum\": \"1\", \"maximum\": \"2.5\"}"));
+    assertThat(range.minimum(ValueType.DECIMAL, KM))
+        .isEqualTo(new TypedValue(ValueType.DECIMAL, "1", KM));
+    assertThat(range.maximum(ValueType.DECIMAL, KM))
+        .isEqualTo(new TypedValue(ValueType.DECIMAL, "2.5", KM));
+    assertThat(ValueRange.of(null, null).value().minimum(ValueType.INTEGER, KM)).isNull();
+    assertThat(ValueRange.of(null, null).value().maximum(ValueType.INTEGER, KM)).isNull();
+    assertThatThrownBy(() -> range.maximum(ValueType.INTEGER, KM))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new ValueRange("2", "1")).isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test

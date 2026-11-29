@@ -272,16 +272,16 @@ public final class ArtifactWriter {
   /**
    * Writes a {@code ValueRange} (§7.1).
    *
-   * @param minimum the optional inclusive minimum
-   * @param maximum the optional inclusive maximum
+   * @param minimum the optional inclusive minimum, a value string
+   * @param maximum the optional inclusive maximum, a value string
    * @return the JSON object
    */
-  public static JsonObject valueRange(@Nullable TypedValue minimum, @Nullable TypedValue maximum) {
+  public static JsonObject valueRange(@Nullable String minimum, @Nullable String maximum) {
     return ReportWriter.object(
         "minimum",
-        minimum == null ? null : ReportWriter.typedValue(minimum),
+        minimum == null ? null : new JsonString(minimum),
         "maximum",
-        maximum == null ? null : ReportWriter.typedValue(maximum));
+        maximum == null ? null : new JsonString(maximum));
   }
 
   /**

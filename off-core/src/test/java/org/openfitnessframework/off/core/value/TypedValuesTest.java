@@ -399,4 +399,38 @@ class TypedValuesTest {
           .containsExactly(ViolationCode.OPERATOR_NOT_ALLOWED);
     }
   }
+
+  @Nested
+  @DisplayName("Value strings without a typed value object (range bounds, PROJ-15 AC-18)")
+  class ValueStrings {
+
+    @Test
+    @DisplayName("isValidValue checks the grammar of each value type")
+    void isValidValue() {
+      assertThat(TypedValues.isValidValue(ValueType.DECIMAL, "0.30")).isTrue();
+      assertThat(TypedValues.isValidValue(ValueType.DECIMAL, "-0")).isFalse();
+      assertThat(TypedValues.isValidValue(ValueType.DECIMAL, "1e3")).isFalse();
+      assertThat(TypedValues.isValidValue(ValueType.INTEGER, "-12")).isTrue();
+      assertThat(TypedValues.isValidValue(ValueType.INTEGER, "1.0")).isFalse();
+      assertThat(TypedValues.isValidValue(ValueType.BOOLEAN, "true")).isTrue();
+      assertThat(TypedValues.isValidValue(ValueType.IRI, "km")).isFalse();
+      assertThat(TypedValues.isValidValue(ValueType.STRING, "")).isTrue();
+    }
+
+    @ParameterizedTest(name = "{0} vs {1} -> {2}")
+    @CsvSource({"0.3, 0.30000000000000001, -1", "1.50, 1.5, 0", "10, 9.99, 1", "-2, 1, -1"})
+    @DisplayName("compareNumericValues compares exactly, integer and decimal strings mixed")
+    void compareNumericValues(String left, String right, int expected) {
+      assertThat(Integer.signum(TypedValues.compareNumericValues(left, right))).isEqualTo(expected);
+    }
+
+    @Test
+    @DisplayName("compareNumericValues rejects strings that are not decimal strings")
+    void compareRejectsInvalid() {
+      assertThatThrownBy(() -> TypedValues.compareNumericValues("1", "x"))
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> TypedValues.compareNumericValues("01", "1"))
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+  }
 }

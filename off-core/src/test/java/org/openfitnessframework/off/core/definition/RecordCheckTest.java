@@ -204,7 +204,7 @@ class RecordCheckTest {
   @Test
   @DisplayName("§7.1 EC-5: \"0.980\" with a range maximum \"0.98\" is accepted (exact comparison)")
   void exactComparison() {
-    JsonObject definition = (JsonObject) with(completeness(), "/range/maximum/value", "\"0.98\"");
+    JsonObject definition = (JsonObject) with(completeness(), "/range/maximum", "\"0.98\"");
     SupportedDefinitions set = set(generic(definition));
     JsonObject record =
         (JsonObject)

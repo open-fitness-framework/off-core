@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
-import org.openfitnessframework.off.core.Validation;
 import org.openfitnessframework.off.core.Violation;
 import org.openfitnessframework.off.core.ViolationCode;
 import org.openfitnessframework.off.core.json.JsonObject;
@@ -15,8 +14,6 @@ import org.openfitnessframework.off.core.model.ArtifactRef;
 import org.openfitnessframework.off.core.model.AssertionDefinition;
 import org.openfitnessframework.off.core.model.RecordKind;
 import org.openfitnessframework.off.core.model.ValueRange;
-import org.openfitnessframework.off.core.value.ComparisonOperator;
-import org.openfitnessframework.off.core.value.TypedValue;
 import org.openfitnessframework.off.core.value.TypedValues;
 import org.openfitnessframework.off.core.value.ValueType;
 
@@ -124,7 +121,11 @@ public final class DefinitionReader {
     ValueRange range =
         checkRange
             ? r.child(
-                o, pointer, "range", (reader, n, p) -> readRange(reader, n, p, valueType, unit))
+                o,
+                pointer,
+                "range",
+                (reader, n, p) ->
+                    readRange(reader, n, p, valueType == null ? ValueType.DECIMAL : valueType))
             : null;
     Map<String, String> requiredDetails = requiredDetails(r, o, pointer);
     List<ArtifactRef> dependencies =
@@ -198,7 +199,8 @@ public final class DefinitionReader {
   }
 
   /**
-   * Reads a range on its own (§7.1): bounds are numeric typed values of the same type and unit.
+   * Reads a range on its own (§7.1): each bound is a decimal string (integer strings are decimal
+   * strings); the definition's value type is checked by {@link AssertionDefinition}.
    *
    * @param r the reader
    * @param node the node
@@ -206,71 +208,60 @@ public final class DefinitionReader {
    * @return the range, or {@code null}
    */
   public static @Nullable ValueRange readRange(ReportReader r, JsonValue node, String pointer) {
-    return readRange(r, node, pointer, null, null);
+    return readRange(r, node, pointer, ValueType.DECIMAL);
   }
 
   /**
-   * Reads a range; with a known value type, each bound must have that type and the definition's
-   * unit, otherwise the bounds must be numeric and agree with each other.
+   * Reads a range; each bound is a string in the representation of the numeric {@code valueType}
+   * (§7.1, §4.2), the unit is the definition's.
    */
   private static @Nullable ValueRange readRange(
-      ReportReader r,
-      JsonValue node,
-      String pointer,
-      @Nullable ValueType valueType,
-      @Nullable String unit) {
+      ReportReader r, JsonValue node, String pointer, ValueType valueType) {
     int start = r.out.size();
     JsonObject o = r.object(node, pointer);
     if (o == null) {
       return null;
     }
     r.members(o, pointer, ReportReader.NONE, List.of("minimum", "maximum"));
-    TypedValue minimum = bound(r, o, pointer, "minimum", valueType, unit, null);
-    TypedValue maximum = bound(r, o, pointer, "maximum", valueType, unit, minimum);
-    if (minimum != null && maximum != null) {
-      Validation<Boolean> greater =
-          TypedValues.compare(minimum, ComparisonOperator.GT, maximum, pointer);
-      if (greater.isValid() && greater.value()) {
-        r.add(
-            ViolationCode.INVALID_RANGE,
-            pointer,
-            "minimum " + minimum.value() + " is greater than maximum " + maximum.value());
-      }
+    String minimum = bound(r, o, pointer, "minimum", valueType);
+    String maximum = bound(r, o, pointer, "maximum", valueType);
+    if (minimum != null
+        && maximum != null
+        && TypedValues.compareNumericValues(minimum, maximum) > 0) {
+      r.add(
+          ViolationCode.INVALID_RANGE,
+          pointer,
+          "minimum " + minimum + " is greater than maximum " + maximum);
     }
     return r.ok(start) ? new ValueRange(minimum, maximum) : null;
   }
 
-  /** Reads one bound; returns it only if it fits the definition (or the other bound). */
-  private static @Nullable TypedValue bound(
-      ReportReader r,
-      JsonObject o,
-      String pointer,
-      String name,
-      @Nullable ValueType valueType,
-      @Nullable String unit,
-      @Nullable TypedValue other) {
-    TypedValue value = r.typedValue(o, pointer, name);
+  /** Reads one bound; returns it only if it is a valid value string of the type. */
+  private static @Nullable String bound(
+      ReportReader r, JsonObject o, String pointer, String name, ValueType valueType) {
+    String value = r.string(o, pointer, name);
     if (value == null) {
       return null;
     }
+    if (TypedValues.isValidValue(valueType, value)) {
+      return value;
+    }
     String at = ReportReader.at(pointer, name);
-    String problem = null;
-    if (valueType != null) {
-      if (value.type() != valueType) {
-        problem = "range " + name + " must be of type " + valueType.specName();
-      } else if (unit != null && !unit.equals(value.unit())) {
-        problem = "range " + name + " must have the definition's unit " + unit;
-      }
-    } else if (!value.type().isNumeric()) {
-      problem = "range " + name + " must be decimal or integer";
-    } else if (other != null
-        && (other.type() != value.type() || !Objects.equals(other.unit(), value.unit()))) {
-      problem = "range " + name + " must have the type and unit of minimum";
+    if (valueType == ValueType.INTEGER) {
+      r.add(
+          ViolationCode.INVALID_INTEGER_STRING,
+          at,
+          "range " + name + " \"" + value + "\" is not an integer string (0|-?[1-9][0-9]*)");
+    } else {
+      r.add(
+          ViolationCode.INVALID_DECIMAL,
+          at,
+          "range "
+              + name
+              + " \""
+              + value
+              + "\" is not a decimal (-?(0|[1-9][0-9]*)(.[0-9]+)?, no negative zero)");
     }
-    if (problem != null) {
-      formMismatch(r, at, problem);
-      return null;
-    }
-    return value;
+    return null;
   }
 }
