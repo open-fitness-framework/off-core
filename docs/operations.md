@@ -28,7 +28,7 @@ No environment runs on the factory server, so no capacity calculation is needed.
 
 Checked runtime behaviour (no runtime state anywhere):
 - `off-core` holds no caches across calls and no global mutable state (`docs/stack.md`). The local-directory and content-addressed resolvers only **read** files in a directory the caller names; they write nothing.
-- The conformance adapter is a short-lived CLI process started by the `off-conformance` suite. It reads the case files and writes its result to stdout only (`docs/design-system.md`). It is not a service and keeps nothing between runs.
+- The conformance adapter is a short-lived CLI process started by the `off-conformance` suite. It reads the case files and writes its result only to the `--out` file named by the runner (`docs/design-system.md`, PROJ-13). It is not a service and keeps nothing between runs.
 - Build output (`target/`) and the local Maven repository are build-time files, not runtime state.
 
 - **Source of truth:** the GitHub repository. Released artifacts are immutable on Maven Central.
