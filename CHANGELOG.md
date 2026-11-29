@@ -8,7 +8,7 @@ While the OFF specification is a draft, versions stay at `0.x`.
 
 ## [Unreleased]
 
-## [0.1.0]
+## [0.1.0] - 2026-11-29
 
 The first release: the OFF core of specification `0.3-draft`, without extensions. Objects that
 declare an extension are rejected with `UNSUPPORTED_EXTENSION`.
