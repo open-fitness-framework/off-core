@@ -1,0 +1,316 @@
+# Release to Maven Central (PROJ-14). Project-owned, like ci.yml.
+#
+# - Tag v<major>.<minor>.<patch> pushed on a commit of main: a release. Checks, then the
+#   "publish" job waits for approval in the environment "release", signs with the CI signing
+#   subkey, uploads one bundle to the Central Portal (automatic publishing after validation),
+#   then the GitHub Release with attestations and the pull request to the next -SNAPSHOT.
+# - Manual run (dry-run: true) and pull requests that change the release setup: a dry run.
+#   Same checks and the same signed bundle, with a GPG key generated for the run; no secret is
+#   referenced and nothing is uploaded. The bundle is kept as a workflow artifact.
+#
+# Secrets are referenced only in the job "publish", which is bound to the environment "release".
+# Runbook: docs/operations.md section 10.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Dry run (a release starts only from a tag)
+        type: boolean
+        default: true
+      version:
+        description: "Version to dry-run, e.g. 0.1.0 (default: the POM version without -SNAPSHOT)"
+        type: string
+        required: false
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/release/**
+      - "**/pom.xml"
+      - .mvn/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # A newer push to a PR replaces its dry run; releases and manual runs always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  prepare:
+    name: Mode and tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.mode.outputs.version }}
+      dry-run: ${{ steps.mode.outputs.dry-run }}
+      changelog: ${{ steps.mode.outputs.changelog }}
+    steps:
+      - name: Check out (with main, to check the tag)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Decide release or dry run; check the tag before any build
+        id: mode
+        env:
+          INPUT_DRY_RUN: ${{ inputs.dry-run }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: scripts/release/resolve-mode
+
+  checks:
+    name: Release checks (Java ${{ matrix.java }})
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ["21", "25"]
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      DRY_RUN: ${{ needs.prepare.outputs.dry-run }}
+      CHANGELOG: ${{ needs.prepare.outputs.changelog }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java ${{ matrix.java }} (Temurin)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      - name: Set the version (dry run only)
+        if: ${{ needs.prepare.outputs.dry-run == 'true' }}
+        run: scripts/release/set-version "$VERSION"
+
+      - name: Version and CHANGELOG.md
+        run: scripts/release/check-version "$VERSION" --changelog "$CHANGELOG"
+
+      - name: ./mvnw -B verify
+        run: ./mvnw -B verify
+
+      - name: JAR checks (LICENSE, Implementation-Version, adapter info)
+        run: |
+          args=()
+          if [ "$DRY_RUN" = true ]; then args+=(--allow-skeleton-adapter); fi
+          scripts/release/check-jars "$VERSION" "${args[@]}" \
+            "off-core/target/off-core-$VERSION.jar" \
+            "off-conformance-adapter/target/off-conformance-adapter-$VERSION.jar" \
+            "off-conformance-adapter/target/off-conformance-adapter-$VERSION-all.jar"
+
+      - name: Reproducibility (PROJ-2)
+        if: ${{ matrix.java == '21' }}
+        run: .github/scripts/check-reproducible
+
+  dry-run:
+    name: Dry run (throwaway key, no upload)
+    needs: [prepare, checks]
+    if: ${{ needs.prepare.outputs.dry-run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build, sign with a throwaway key and check the bundle
+        run: |
+          scripts/release/set-version "$VERSION"
+          eval "$(scripts/release/throwaway-gpg)"
+          scripts/release/build-bundle
+          scripts/release/check-bundle target/central-publishing/central-bundle.zip "$VERSION" \
+            --runtime-deps . --verify-signatures
+          {
+            echo "### Dry run of $VERSION"
+            echo
+            echo "Signed with a throwaway key, nothing uploaded. Bundle contents:"
+            echo
+            echo '```text'
+            python3 -c 'import sys, zipfile; print("\n".join(sorted(zipfile.ZipFile(sys.argv[1]).namelist())))' \
+              target/central-publishing/central-bundle.zip
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: central-bundle-${{ needs.prepare.outputs.version }}-dry-run
+          path: target/central-publishing/central-bundle.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish to Maven Central
+    needs: [prepare, checks]
+    if: ${{ needs.prepare.outputs.dry-run == 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Waits for the required reviewer; only tags v* may deploy to this environment.
+    environment:
+      name: release
+      url: https://central.sonatype.com/artifact/org.open-fitness-framework/off-core/${{ needs.prepare.outputs.version }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21 (Temurin, no cache)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Version and CHANGELOG.md
+        run: scripts/release/check-version "$VERSION"
+
+      - name: Import the signing subkey
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          eval "$(scripts/release/import-signing-key)"
+          echo "GNUPGHOME=$GNUPGHOME" >>"$GITHUB_ENV"
+
+      - name: Build, sign and check the bundle
+        env:
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          scripts/release/build-bundle
+          scripts/release/check-bundle target/central-publishing/central-bundle.zip "$VERSION" \
+            --runtime-deps . --verify-signatures
+
+      - name: Upload to the Central Portal and wait for validation
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
+        run: scripts/release/upload-bundle target/central-publishing/central-bundle.zip "off-core $VERSION"
+
+      - name: Remove the signing key
+        if: ${{ always() }}
+        run: |
+          if [ -n "${GNUPGHOME:-}" ]; then
+            gpgconf --kill gpg-agent || true
+            rm -rf "$GNUPGHOME"
+          fi
+
+      - name: Collect the published JARs
+        run: |
+          mkdir -p dist
+          cp off-core/target/off-core-"$VERSION".jar \
+            off-core/target/off-core-"$VERSION"-sources.jar \
+            off-core/target/off-core-"$VERSION"-javadoc.jar \
+            off-conformance-adapter/target/off-conformance-adapter-"$VERSION".jar \
+            off-conformance-adapter/target/off-conformance-adapter-"$VERSION"-sources.jar \
+            off-conformance-adapter/target/off-conformance-adapter-"$VERSION"-javadoc.jar \
+            off-conformance-adapter/target/off-conformance-adapter-"$VERSION"-all.jar \
+            dist/
+
+      - name: Hand the JARs to the GitHub Release job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-jars-${{ needs.prepare.outputs.version }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  github-release:
+    name: GitHub Release and attestations
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Stop if the release already exists
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A GitHub Release v$VERSION already exists; not creating a second one"
+            exit 1
+          fi
+
+      - name: Download the published JARs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-jars-${{ needs.prepare.outputs.version }}
+          path: dist
+
+      - name: SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum -- *.jar >SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Build provenance attestations
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.jar
+
+      - name: Create the GitHub Release
+        run: |
+          scripts/release/changelog-section "$VERSION" >"$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "off-core $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            "dist/off-conformance-adapter-$VERSION-all.jar" dist/SHA256SUMS
+
+  next-snapshot:
+    name: Pull request to the next -SNAPSHOT
+    needs: [prepare, github-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Open the pull request
+        run: |
+          branch="release/next-snapshot-$VERSION"
+          git switch -c "$branch"
+          next=$(scripts/release/next-snapshot "$VERSION")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(PROJ-14): prepare the next development version $next"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "chore(PROJ-14): prepare the next development version $next" \
+            --body "Released $VERSION. This sets all POMs to $next and adds an empty \"Unreleased\" section to CHANGELOG.md. CI does not start on its own for pull requests opened by the workflow: close and reopen this pull request to run the checks (docs/operations.md section 10)."

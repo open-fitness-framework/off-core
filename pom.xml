@@ -97,8 +97,6 @@
     <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
     <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
     <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
-    <!-- Dry run: build the Central Portal bundle without uploading it (scripts/release/build-bundle) -->
-    <release.skipUpload>true</release.skipUpload>
   </properties>
 
   <dependencyManagement>
@@ -391,9 +389,8 @@
   <profiles>
     <!--
       Release (PROJ-14): sources and javadoc JARs, CycloneDX SBOMs, GPG signatures and the
-      Central Portal bundle. Used by scripts/release/build-bundle only. The GPG key is whatever
-      the job's GPG home holds (a throwaway key in a dry run, the CI signing subkey in a release).
-      Without -Drelease.skipUpload=false the bundle is only built, never uploaded.
+      Central Portal bundle. Used by scripts/release/build-bundle. The GPG key is whatever the
+      job's GPG home holds (a throwaway key in a dry run, the CI signing subkey in a release).
     -->
     <profile>
       <id>release</id>
@@ -511,19 +508,18 @@
             </executions>
           </plugin>
           <plugin>
-            <!-- Checksums, one bundle, upload with automatic publishing, wait for validation -->
+            <!--
+              Checksums and one Central Portal bundle (target/central-publishing/central-bundle.zip).
+              The plugin never uploads: scripts/release/upload-bundle uploads exactly the bundle
+              that scripts/release/check-bundle has checked.
+            -->
             <groupId>org.sonatype.central</groupId>
             <artifactId>central-publishing-maven-plugin</artifactId>
             <version>${central-publishing-maven-plugin.version}</version>
             <extensions>true</extensions>
             <configuration>
-              <publishingServerId>central</publishingServerId>
-              <deploymentName>${project.artifactId} ${project.version}</deploymentName>
-              <autoPublish>true</autoPublish>
-              <waitUntil>validated</waitUntil>
-              <waitMaxTime>3600</waitMaxTime>
               <checksums>required</checksums>
-              <skipUpload>${release.skipUpload}</skipUpload>
+              <skipUpload>true</skipUpload>
             </configuration>
           </plugin>
         </plugins>
