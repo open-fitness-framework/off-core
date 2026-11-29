@@ -368,6 +368,15 @@ class PreflightTest {
   }
 
   @Test
+  @DisplayName("§4.2: evaluatedAt with fractional seconds is a violation, not a decision")
+  void fractionalEvaluatedAt() {
+    assertThat(
+            codesAndPointers(
+                check(policy(), List.of(a2Report()), EVALUATED_AT.plusMillis(1)).violations()))
+        .containsExactly("INVALID_TIMESTAMP /evaluatedAt");
+  }
+
+  @Test
   @DisplayName("§10.3 EC-2: a changed parameter shows PARAMETERS_MISMATCH")
   void parametersMismatch() {
     AssertionRecord height = body().assertions().get(1);
