@@ -8,6 +8,8 @@ import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openfitnessframework.off.core.canon.Digests;
 import org.openfitnessframework.off.core.jose.SoftwareSigner;
 import org.openfitnessframework.off.core.model.FitnessReport;
@@ -190,6 +192,42 @@ class EvaluateCommandTest {
         .contains("\"evaluationStatus\":\"error\"")
         .contains("\"code\":\"INVALID_PROFILE\"")
         .contains("\"decidedAt\":\"2026-11-28T12:00:00Z\"");
+  }
+
+  /**
+   * A case at {@code dir} whose request pins a profile ({@code policy=false}) or policy missing.
+   */
+  private Path missingArtifact(Path dir, boolean policy) {
+    Cases.Builder builder = new Cases.Builder(dir);
+    if (!policy) {
+      builder.addSample(SAMPLE, Cases.POLICY_ID, "trust-policy.json");
+    } else {
+      builder.addSample(SAMPLE, Cases.PROFILE_ID, "profile.json");
+    }
+    builder.addSample(SAMPLE, Cases.REPORT_ID, "report.jwt");
+    builder.input("request", builder.addSample(SAMPLE, Cases.REQUEST_ID, "request.json"));
+    return builder.build();
+  }
+
+  @ParameterizedTest(name = "policy missing: {0}")
+  @ValueSource(booleans = {false, true})
+  @DisplayName("AC-10/AC-21: an error decision has no local path and the same bytes anywhere")
+  void missingArtifactIsLocationIndependent(boolean policy) {
+    Path a = missingArtifact(tmp.resolve("a").resolve("case"), policy);
+    Path b = missingArtifact(tmp.resolve("b").resolve("deeper").resolve("case"), policy);
+
+    Cases.Run first = Cases.command("evaluate", a, tmp.resolve("a.json"));
+    Cases.Run second = Cases.command("evaluate", b, tmp.resolve("b.json"));
+
+    String decision = json(first);
+    json(second);
+    assertThat(decision)
+        .contains("\"evaluationStatus\":\"error\"")
+        .contains(policy ? "POLICY_UNAVAILABLE" : "INVALID_PROFILE")
+        .contains(CaseDirectory.NOT_IN_INDEX)
+        .doesNotContain(tmp.toString())
+        .doesNotContain(tmp.toAbsolutePath().toString());
+    assertThat(second.result()).isEqualTo(first.result());
   }
 
   @Test

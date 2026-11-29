@@ -291,6 +291,23 @@ class ProtocolTest {
   }
 
   @Test
+  @DisplayName("AC-4: an existing --out file that cannot be opened is exit 3 and kept unchanged")
+  void existingReadOnlyOut() throws IOException {
+    Path out = out();
+    Cases.write(out, "x");
+    Files.setPosixFilePermissions(out, PosixFilePermissions.fromString("r--r--r--"));
+    try {
+      assumeThat(Files.isWritable(out)).as("not running as root").isFalse();
+      Cases.Run run = Cases.run(out, "info", "--out", out.toString());
+      assertThat(run.exit()).isEqualTo(Adapter.EXIT_INTERNAL);
+      assertThat(run.stderr()).contains("AccessDeniedException");
+      assertThat(run.text()).isEqualTo("x");
+    } finally {
+      Files.setPosixFilePermissions(out, PosixFilePermissions.fromString("rw-r--r--"));
+    }
+  }
+
+  @Test
   @DisplayName("AC-2: every case command writes exactly one result file")
   void oneFile() throws IOException {
     Path dir = Cases.copy("verify-valid", tmp.resolve("case"));
