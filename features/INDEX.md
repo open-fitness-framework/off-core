@@ -19,7 +19,7 @@ Next free ID: PROJ-17
 | PROJ-11 | Producer helpers: records, report issuing, requests, pre-flight check | Product | Deployed | [PROJ-11-producer-helpers](PROJ-11-producer-helpers/) |
 | PROJ-12 | Spec examples and guides as end-to-end tests | Product | Deployed | [PROJ-12-specification-examples-e2e](PROJ-12-specification-examples-e2e/) |
 | PROJ-13 | Conformance adapter CLI | Product | Approved | [PROJ-13-conformance-adapter](PROJ-13-conformance-adapter/) |
-| PROJ-14 | Release to Maven Central | Product | Planned | [PROJ-14-release-maven-central](PROJ-14-release-maven-central/) |
+| PROJ-14 | Release to Maven Central | Product | Architected | [PROJ-14-release-maven-central](PROJ-14-release-maven-central/) |
 | PROJ-15 | Profiles, assertion definitions, trust policies, requests, decisions (model, validation, round trip) | Product | Deployed | [PROJ-15-profiles-policies-requests-decisions](PROJ-15-profiles-policies-requests-decisions/) |
 | PROJ-16 | Follow-up to the specification decisions (`requiredExtensions: []`, decided rules in docs) | Product | Approved | [PROJ-16-spec-decisions-follow-up](PROJ-16-spec-decisions-follow-up/) |
 
