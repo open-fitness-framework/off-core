@@ -1,12 +1,12 @@
 # QA report: PROJ-14 Release to Maven Central (#66)
 
 **Spec:** [spec.md](spec.md) · **Design:** [design.md](design.md)
-**Tested on:** 2026-11-29 · **Round 2** after the acceptance review, rebased onto `main` with PROJ-13 (#68) · **Commit:** `3d0e410` (plus this report)
+**Tested on:** 2026-11-29 · **Round 2** after the acceptance review, rebased onto `main` with PROJ-13 (#68) · **Commit:** `6b8cc3c` (plus this report)
 
 ## Result
 **Ready for production:** Yes. The dry run passes with the strict `info` check (Java 21 locally; Java 21 and 25 in CI).
 - Acceptance criteria: 20 of 20 met
-- Bugs: Critical 0 · High 0 · Medium 0 · Low 0 (two found and fixed in round 2, see Bugs)
+- Bugs: Critical 0 · High 0 · Medium 0 · Low 0 (three found and fixed in round 2, see Bugs)
 - Not testable in the factory: the real upload, the approval in `release`, attestations and the GitHub Release (AC-9 to AC-13). Checked by reading the workflow, by `actionlint` and with a fake Central Portal (unit tests).
 
 ## How it was tested
@@ -49,6 +49,7 @@ None open. Fixed during the build: LICENSE was missing from the javadoc JAR (fou
 Fixed in round 2 (found by the dry run after rebasing onto PROJ-13):
 - The root POM declared `maven-shade-plugin` twice in `pluginManagement` (PROJ-13 and PROJ-14) → Maven refused to build. One declaration kept.
 - The adapter's expected decision (`expected/evaluate-appendix-a.json`) contained the evaluator version `0.1.0-SNAPSHOT`, so `verify` failed at any release version (and would fail again after the next-snapshot PR). The file now holds the placeholder `@project.version@`, which the test helper replaces with the version of the build.
+- The CI dry run failed in `build-bundle`: it builds without tests, and the adapter's coverage gate from PROJ-13 (80 % lines) then saw an empty run (0 %). The bundle build now skips JaCoCo together with the tests; tests and coverage gates run in the checks before (verify on 21 and 25). Reproduced in a clean tree before and after the fix.
 Fixed from the acceptance review round 1: B-1 (info check, see AC-4) and B-2 (no Python bytecode in the branch any more; the rebase removed it from history).
 
 ## Security
