@@ -75,7 +75,6 @@ jobs:
         java: ["21", "25"]
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
-      DRY_RUN: ${{ needs.prepare.outputs.dry-run }}
       CHANGELOG: ${{ needs.prepare.outputs.changelog }}
     steps:
       - name: Check out
@@ -102,9 +101,7 @@ jobs:
 
       - name: JAR checks (LICENSE, Implementation-Version, adapter info)
         run: |
-          args=()
-          if [ "$DRY_RUN" = true ]; then args+=(--allow-skeleton-adapter); fi
-          scripts/release/check-jars "$VERSION" "${args[@]}" \
+          scripts/release/check-jars "$VERSION" \
             "off-core/target/off-core-$VERSION.jar" \
             "off-conformance-adapter/target/off-conformance-adapter-$VERSION.jar" \
             "off-conformance-adapter/target/off-conformance-adapter-$VERSION-all.jar"

@@ -49,8 +49,8 @@ echo "== verify"
 ./mvnw -B -q verify
 
 echo "== JAR checks"
-# The adapter skeleton has no "info" yet before PROJ-13: a warning in a dry run.
-scripts/release/check-jars "$version" --allow-skeleton-adapter \
+# Strict as in a release: the all JAR must answer "info" with the version (AC-4, AC-5).
+scripts/release/check-jars "$version" \
   "off-core/target/off-core-$version.jar" \
   "off-conformance-adapter/target/off-conformance-adapter-$version.jar" \
   "off-conformance-adapter/target/off-conformance-adapter-$version-all.jar"

@@ -61,7 +61,7 @@ No stored data. What moves through a release:
 - **Not a subkey (EC-6):** after importing, the script checks whether the primary secret key is present; if so it logs a warning with the key's fingerprint and continues.
 - **Follow-up PR:** the next-snapshot job pushes a branch `release/next-snapshot-<version>` and opens the PR with the workflow token. GitHub does not start CI for pushes made with that token; the runbook says how to start the checks (close and reopen the PR).
 - **Changelog section in dry runs:** releases and manual dry runs with an explicit version fail without a section for the version. Dry runs on pull requests (and a local dry run without a version) warn instead and use the "Unreleased" section, because between releases `main` has no section for the next version yet.
-- **AC-4 before PROJ-13:** the `info` command arrives with PROJ-13. `check-jars` always runs `java -jar …-all.jar info --out <file>` and checks the version. As long as the adapter is the skeleton (it answers "not implemented yet (PROJ-13)"), a dry run warns instead of failing; a real release always fails then.
+- **Adapter `info` (AC-4, AC-5):** `check-jars` runs `java -jar …-all.jar info --out <file>` and checks that it exits 0, writes nothing to stdout and reports the release version. Any deviation fails, in a dry run (local and CI) exactly as in a release.
 
 ## D) Dependencies
 Build plugins only, nothing at runtime:
@@ -82,4 +82,4 @@ No. A Maven build profile, scripts and a GitHub Actions workflow.
 - **Release profile** | **Alternative:** sources, javadoc, SBOM and signing in every build | **Trade-off:** every `verify` would need a GPG key and get slower; the profile keeps normal builds as they are. (2026-11-29)
 - **Scripts in `scripts/release/`, workflow only calls them** | **Alternative:** logic inline in the workflow | **Trade-off:** inline cannot be run locally; the scripts make the dry run identical locally and in CI. (2026-11-29)
 - **GitHub Release and follow-up PR in separate jobs without secrets** | **Alternative:** everything in the publish job | **Trade-off:** one more artifact hand-over, but secrets stay in exactly one job (AC-17). (2026-11-29)
-- **Info check warns while the adapter is the skeleton (dry run only)** | **Alternative:** fail always, or skip | **Trade-off:** failing would make every PR dry run red until PROJ-13 is merged; skipping would hide the check. A real release still fails. (2026-11-29)
+- **Info check is strict, also in dry runs** | **Alternative:** warn in dry runs while the adapter had no `info` (first version of this design) | **Trade-off:** PROJ-13 is on `main` now, so a warning would only hide a broken adapter until the real release. Decided in issue #66 (option A). (2026-11-29)

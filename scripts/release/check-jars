@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Checks release JARs (PROJ-14 AC-4, AC-5).
 
-    scripts/release/check-jars <version> [--allow-skeleton-adapter] <jar>...
+    scripts/release/check-jars <version> <jar>...
 
 Every JAR must contain META-INF/LICENSE (Apache-2.0) and a manifest whose
 Implementation-Version equals <version>. For the runnable adapter JAR (*-all.jar),
-"java -jar <jar> info --out <file>" must exit 0 and report "version": <version>.
-
---allow-skeleton-adapter (dry runs only): while the adapter is still the skeleton
-without the PROJ-13 "info" command, the info check is a warning instead of a failure.
+"java -jar <jar> info --out <file>" must exit 0, write nothing to stdout and report
+"version": <version>. Any deviation fails, in a dry run as in a release.
 """
 
 import argparse
@@ -19,9 +17,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from release_lib import fail, warn
-
-SKELETON_MARKER = "not implemented yet (PROJ-13)"
+from release_lib import fail
 
 
 def manifest(jar: zipfile.ZipFile) -> dict[str, str]:
@@ -36,19 +32,13 @@ def manifest(jar: zipfile.ZipFile) -> dict[str, str]:
     return entries
 
 
-def check_info(path: Path, version: str, allow_skeleton: bool, problems: list[str]) -> None:
+def check_info(path: Path, version: str, problems: list[str]) -> None:
     with tempfile.TemporaryDirectory() as work:
         out = Path(work) / "info.json"
         run = subprocess.run(
             ["java", "-jar", str(path), "info", "--out", str(out)], capture_output=True, text=True
         )
         if run.returncode != 0:
-            if allow_skeleton and SKELETON_MARKER in run.stderr:
-                warn(
-                    f"{path.name}: the adapter has no 'info' command yet (PROJ-13 is not merged); "
-                    "a real release fails here"
-                )
-                return
             problems.append(f"{path.name}: 'info --out' exited {run.returncode}: {run.stderr.strip()}")
             return
         if run.stdout:
@@ -67,7 +57,6 @@ def check_info(path: Path, version: str, allow_skeleton: bool, problems: list[st
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("version")
-    parser.add_argument("--allow-skeleton-adapter", action="store_true")
     parser.add_argument("jars", nargs="+", type=Path)
     args = parser.parse_args()
 
@@ -88,7 +77,7 @@ def main() -> None:
             else:
                 print(f"{path.name}: LICENSE and Implementation-Version {args.version}")
         if path.name.endswith("-all.jar"):
-            check_info(path, args.version, args.allow_skeleton_adapter, problems)
+            check_info(path, args.version, problems)
     if problems:
         fail("JAR check failed:\n  " + "\n  ".join(problems))
 
