@@ -41,9 +41,15 @@ final class Cases {
     return samples().resolve(name);
   }
 
-  /** The expected result of a sample case. */
+  /** Placeholder for the adapter version in expected results, so they hold for every release. */
+  static final String VERSION_PLACEHOLDER = "@project.version@";
+
+  /** The expected result of a sample case, with the adapter version of this build filled in. */
   static byte[] expected(String name) {
-    return bytes(resource("/expected").resolve(name + ".json"));
+    String text =
+        new String(bytes(resource("/expected").resolve(name + ".json")), StandardCharsets.UTF_8);
+    return text.replace(VERSION_PLACEHOLDER, AdapterVersion.VERSION)
+        .getBytes(StandardCharsets.UTF_8);
   }
 
   /** The bytes of a file of a sample case. */
