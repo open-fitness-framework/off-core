@@ -176,26 +176,38 @@ final class InputStep {
                   + profile.purpose().id()
                   + "\""));
     }
-    Set<String> union = new TreeSet<>();
-    addAll(union, profile.requiredExtensions());
-    addAll(union, policy.requiredExtensions());
-    Set<String> declared = new TreeSet<>();
-    addAll(declared, request.requiredExtensions());
-    if (!declared.equals(union)) {
+    if (!extensionsConsistent(
+        request.requiredExtensions(), profile.requiredExtensions(), policy.requiredExtensions())) {
       errors.add(
           new DecisionError(
               INVALID_REQUEST,
               "request: requiredExtensions "
-                  + declared
+                  + set(request.requiredExtensions())
                   + " differ from the union of the profile's and the policy's "
-                  + union));
+                  + union(profile.requiredExtensions(), policy.requiredExtensions())));
     }
   }
 
-  private static void addAll(Set<String> set, @Nullable List<String> values) {
-    if (values != null) {
-      set.addAll(values);
-    }
+  /**
+   * §9: the request's {@code requiredExtensions} (absent = none) equal the union of the profile's
+   * and the policy's, compared as sets. With off-core's validation all three are always absent; the
+   * check stays so that the rule holds once an extension is supported.
+   */
+  static boolean extensionsConsistent(
+      @Nullable List<String> request,
+      @Nullable List<String> profile,
+      @Nullable List<String> policy) {
+    return set(request).equals(union(profile, policy));
+  }
+
+  private static Set<String> union(@Nullable List<String> a, @Nullable List<String> b) {
+    Set<String> union = set(a);
+    union.addAll(set(b));
+    return union;
+  }
+
+  private static Set<String> set(@Nullable List<String> values) {
+    return values == null ? new TreeSet<>() : new TreeSet<>(values);
   }
 
   /** The error code of a reading violation of a document. */
