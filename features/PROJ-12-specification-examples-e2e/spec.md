@@ -35,13 +35,13 @@
 - [ ] AC-7: Given the main code of `off-core` and the adapter, then neither depends on BouncyCastle; the dependency is declared with test scope and is listed in `docs/stack.md` (changed by the human together with this spec).
 
 ### Validation and verification
-- [ ] AC-8: Given every OFF object of an example (definitions, profile, trust policy, requests, report credentials, expected decisions), when it is read with the matching PROJ-4/PROJ-15 reader, then there is no violation, and converting it back gives the same JSON tree.
-- [ ] AC-9: Given every generated JWS of an example, when it is verified with PROJ-6 and the PROJ-8 key lookup of the example's trust policy, then verification succeeds and the credential equals the committed `*.credential.json`.
+- [ ] AC-8: Given every OFF object of Appendix A, the INSPIRE guide and the tree-vitality guide (definitions, profile, trust policy, requests, report credentials, expected decisions), when it is read with the matching PROJ-4/PROJ-15 reader, then there is no violation, and converting it back gives the same JSON tree. Given the clinical trial guide, then every object that declares or uses an extension yields at least one violation and only violations with code `UNSUPPORTED_EXTENSION`; an object without extensions (its definition) is read without violation and round-trips.
+- [ ] AC-9: Given every generated JWS of Appendix A, the INSPIRE guide and the tree-vitality guide, when it is verified with PROJ-6 and the PROJ-8 key lookup of the example's trust policy, then verification succeeds and the credential equals the committed `*.credential.json`. Given a generated JWS of the clinical trial guide, then the signature verifies with the policy's key, and verification then rejects the report with violations that all have code `UNSUPPORTED_EXTENSION`.
 
 ### Evaluation
 - [ ] AC-10: Given each request of Appendix A, the INSPIRE guide and the tree-vitality guide, when it is evaluated with the PROJ-10 `Evaluator` – resolver over the example's `artifacts.json` plus the generated JWS, the example's trust policy authorized, every definition of the example supported "generic only" except Appendix A's `attribute-completeness` with the PROJ-7 §7.3 test plug-in, default limits, and the expected decision's `id`, `decidedAt` and `evaluator` as inputs – then the decision equals the expected decision in every member except `limitations`.
 - [ ] AC-11: Given Appendix A, then `limitations` equals the expected decision's as well; given a guide, then the decision has the same number of `limitations` lines as the expected decision.
-- [ ] AC-12: Given each request of the clinical trial guide, when it is evaluated as in AC-10, then the decision is an evaluation error whose `errors` contain exactly one entry, with code `UNSUPPORTED_EXTENSION`, and `result` is `null`.
+- [ ] AC-12: Given each request of the clinical trial guide, when it is evaluated as in AC-10, then the decision is an evaluation error with `result` `null` whose `errors` are non-empty and all have code `UNSUPPORTED_EXTENSION` (one per extension the request declares).
 - [ ] AC-13: Given each request of AC-10, when it is evaluated a second time with `reportResources` in reverse order (the reordered request added to the resolver under its own digest, with the expected decision's `request` replaced accordingly), then the decision's JCS bytes equal those of the first evaluation except the `request` member.
 - [ ] AC-14: Given a failing comparison, then the test names the example, the request and the first differing JSON Pointer, and its display name names the example and the guide section (e.g. "INSPIRE guide §7: decision for snapshot 1").
 
@@ -54,7 +54,7 @@
 - EC-2: An example gains a new report in a later specification commit → after the sync, AC-5/AC-6 generate and check it without code changes (driven by `src/manifest.json`).
 - EC-3: An expected decision in the specification is wrong → the test fails at AC-10 with the first differing pointer; the finding goes to `off-specification`, the test is not adjusted to off-core's output.
 - EC-4: A future guide is added to `spec/0.3/examples/` → the tests pick it up after a sync if it has expected decisions; a guide using extensions is evaluated as in AC-12.
-- EC-5: The generated JWS of RA2 in the clinical trial guide carries `corrects` → verification still succeeds; `corrects` has no effect.
+- EC-5: The generated JWS of RA2 in the clinical trial guide carries `corrects` → its signature verifies and it is rejected with `UNSUPPORTED_EXTENSION` only (AC-9); `corrects` plays no role.
 
 ## Technical Requirements (optional)
 - Follows `docs/stack.md`; BouncyCastle (`bcprov`) in test scope only, like Nimbus.
@@ -69,3 +69,4 @@
 - Every object is validated, every report verified, every request evaluated and compared with the expected decision except `limitations` (free text; the guides word the first line slightly differently from Appendix A); clinical trial requests must give `UNSUPPORTED_EXTENSION`; each evaluation is repeated with reversed report order (2026-11-29).
 - All example definitions are supported "generic only", Appendix A's `attribute-completeness` with the §7.3 test plug-in; no guide plug-ins in the adapter are needed (2026-11-29).
 - PROJ-12 depends only on PROJ-10, not on PROJ-11 or PROJ-13 (2026-11-29).
+- Revision 2026-11-29 (factory question in issue #59): the clinical trial objects declare E1, E2 and E4, and off-core reports `UNSUPPORTED_EXTENSION` once per declared extension (PROJ-4, PROJ-9, PROJ-15). AC-8, AC-9, AC-12 and EC-5 now expect only `UNSUPPORTED_EXTENSION` for them instead of no violation or exactly one error; off-core is not changed. Any other code is a finding, not a reason to relax the test. IDs unchanged (2026-11-29).
