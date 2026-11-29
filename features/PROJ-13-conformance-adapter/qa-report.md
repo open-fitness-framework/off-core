@@ -1,13 +1,13 @@
 # QA-Bericht: PROJ-13 Conformance Adapter CLI (#65)
 
 **Spec:** [spec.md](spec.md) · **Design:** [design.md](design.md)
-**Getestet am:** 2026-11-29 · **Commit:** `d85c119` (plus this report)
+**Getestet am:** 2026-11-29 · **Commit:** `d85c119`, re-tested after the acceptance rework (round 2)
 
 ## Ergebnis
 **Produktionsreif:** Ja
 - Akzeptanzkriterien: 23 von 23 bestanden, Edge Cases 8 von 8
 - Bugs: Critical 0 · High 0 · Medium 0 · Low 0 (one Low hardening point found and fixed in QA, see Sicherheit)
-- Checks: `./mvnw -B verify` green (off-core 1441 tests, adapter 116 unit + 4 launcher tests), actionlint green, off-core JAR reproducible.
+- Checks: `./mvnw -B verify` green (off-core 1441 tests, adapter 119 unit + 4 launcher tests), actionlint green, off-core JAR reproducible.
 
 ## Akzeptanzkriterien
 - ✅ AC-1: `./mvnw -B package` attaches `off-conformance-adapter-<version>-all.jar` (maven-shade-plugin, `Main-Class`). `java -jar` and `bin/off-conformance-adapter` (POSIX sh) run it. LauncherIT runs every sample case through the script in a child process.
@@ -47,6 +47,10 @@
 ## Bugs
 None open.
 
+Fixed after acceptance round 1:
+- High (fixed): an error decision for a profile or policy missing from the index contained the absolute path of the case directory, so the same case gave different bytes in different places (AC-10/AC-21). The evaluator now gets a resolver whose "missing" reasons carry no path. Test: the same case in two directories gives byte-identical decisions without a local path (profile and policy).
+- Low (fixed): an existing read-only `--out` file was deleted after the write failed (exit 3). Now only a file the run opened is removed. Test: the existing file stays unchanged.
+
 ## Sicherheit
 - No network or clock in the adapter. Artifacts come only through the confined PROJ-5 resolver.
 - Found in QA (Low, fixed): `case.json` could be a symbolic link to a file outside the case directory. It is now rejected (exit 2).
@@ -54,7 +58,7 @@ None open.
 - The only private key is the TEST ONLY Appendix A key (already in the repo, test resources only).
 
 ## Automatisierte Tests
-- Unit/in-process: ProtocolTest, SampleCasesTest, EvaluateCommandTest, VerifyCommandTest, ValidateCommandTest, SignCommandTest, HeightCompletenessPluginTest, ResultsTest (116).
+- Unit/in-process: ProtocolTest, SampleCasesTest, EvaluateCommandTest, VerifyCommandTest, ValidateCommandTest, SignCommandTest, HeightCompletenessPluginTest, ResultsTest (119).
 - Child process: LauncherIT (4) via failsafe, runs the launcher and the runnable JAR.
 
 ## Screenshots
