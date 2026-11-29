@@ -1,0 +1,39 @@
+#!/bin/sh
+# Launcher of the off-core conformance adapter (PROJ-13).
+#
+#   off-conformance-adapter evaluate|verify|validate|sign --case <dir> --out <file> [--pretty]
+#   off-conformance-adapter info --out <file> [--pretty]
+#
+# Runs the runnable JAR: $OFF_ADAPTER_JAR if set, otherwise the
+# off-conformance-adapter-*-all.jar built by "./mvnw -B package" in ../target.
+# Uses $JAVA_HOME/bin/java if JAVA_HOME is set, otherwise java from PATH.
+set -eu
+
+if [ -n "${OFF_ADAPTER_JAR:-}" ]; then
+  jar=$OFF_ADAPTER_JAR
+else
+  script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+  jar=
+  for candidate in "$script_dir"/../target/off-conformance-adapter-*-all.jar; do
+    if [ -f "$candidate" ]; then
+      if [ -n "$jar" ]; then
+        echo "off-conformance-adapter: more than one runnable JAR in $script_dir/../target; set OFF_ADAPTER_JAR" >&2
+        exit 3
+      fi
+      jar=$candidate
+    fi
+  done
+fi
+
+if [ -z "$jar" ] || [ ! -f "$jar" ]; then
+  echo "off-conformance-adapter: runnable JAR not found; run ./mvnw -B package or set OFF_ADAPTER_JAR" >&2
+  exit 3
+fi
+
+if [ -n "${JAVA_HOME:-}" ]; then
+  java_cmd=$JAVA_HOME/bin/java
+else
+  java_cmd=java
+fi
+
+exec "$java_cmd" -jar "$jar" "$@"
