@@ -14,7 +14,7 @@ Next free ID: PROJ-17
 | PROJ-6 | Credential payload, ES256 signing (Signer SPI), strict verification | Product | Deployed | [PROJ-6-es256-signing-verification](PROJ-6-es256-signing-verification/) |
 | PROJ-7 | Assertion definition checks and plug-in SPI | Product | Deployed | [PROJ-7-definition-checks-plugins](PROJ-7-definition-checks-plugins/) |
 | PROJ-8 | Trust policy matching and constraint combination | Product | Deployed | [PROJ-8-trust-policy-matching](PROJ-8-trust-policy-matching/) |
-| PROJ-9 | Evaluation A: inputs, authentication, time, dedup (steps 1–5) | Product | Architected | [PROJ-9-evaluation-inputs-authentication](PROJ-9-evaluation-inputs-authentication/) |
+| PROJ-9 | Evaluation A: inputs, authentication, time, dedup (steps 1–5) | Product | In Progress | [PROJ-9-evaluation-inputs-authentication](PROJ-9-evaluation-inputs-authentication/) |
 | PROJ-10 | Evaluation B: matching, admission, aggregation, decision (steps 6–8) | Product | Planned | [PROJ-10-evaluation-matching-decision](PROJ-10-evaluation-matching-decision/) |
 | PROJ-11 | Producer helpers: records, report issuing, requests, pre-flight check | Product | Planned | [PROJ-11-producer-helpers](PROJ-11-producer-helpers/) |
 | PROJ-12 | Spec examples and guides as end-to-end tests | Product | Roadmap | |

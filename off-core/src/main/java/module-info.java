@@ -18,4 +18,5 @@ module org.openfitnessframework.off.core {
   exports org.openfitnessframework.off.core.jose;
   exports org.openfitnessframework.off.core.definition;
   exports org.openfitnessframework.off.core.trust;
+  exports org.openfitnessframework.off.core.eval;
 }
