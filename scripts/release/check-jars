@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Checks release JARs (PROJ-14 AC-4, AC-5).
+
+    scripts/release/check-jars <version> [--allow-skeleton-adapter] <jar>...
+
+Every JAR must contain META-INF/LICENSE (Apache-2.0) and a manifest whose
+Implementation-Version equals <version>. For the runnable adapter JAR (*-all.jar),
+"java -jar <jar> info --out <file>" must exit 0 and report "version": <version>.
+
+--allow-skeleton-adapter (dry runs only): while the adapter is still the skeleton
+without the PROJ-13 "info" command, the info check is a warning instead of a failure.
+"""
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+from release_lib import fail, warn
+
+SKELETON_MARKER = "not implemented yet (PROJ-13)"
+
+
+def manifest(jar: zipfile.ZipFile) -> dict[str, str]:
+    entries: dict[str, str] = {}
+    last = None
+    for line in jar.read("META-INF/MANIFEST.MF").decode("utf-8").splitlines():
+        if line.startswith(" ") and last is not None:
+            entries[last] += line[1:]
+        elif ": " in line:
+            last, value = line.split(": ", 1)
+            entries[last] = value
+    return entries
+
+
+def check_info(path: Path, version: str, allow_skeleton: bool, problems: list[str]) -> None:
+    with tempfile.TemporaryDirectory() as work:
+        out = Path(work) / "info.json"
+        run = subprocess.run(
+            ["java", "-jar", str(path), "info", "--out", str(out)], capture_output=True, text=True
+        )
+        if run.returncode != 0:
+            if allow_skeleton and SKELETON_MARKER in run.stderr:
+                warn(
+                    f"{path.name}: the adapter has no 'info' command yet (PROJ-13 is not merged); "
+                    "a real release fails here"
+                )
+                return
+            problems.append(f"{path.name}: 'info --out' exited {run.returncode}: {run.stderr.strip()}")
+            return
+        if run.stdout:
+            problems.append(f"{path.name}: 'info' wrote to stdout")
+        try:
+            info = json.loads(out.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            problems.append(f"{path.name}: 'info' did not write a JSON result: {error}")
+            return
+        if info.get("version") != version:
+            problems.append(f"{path.name}: 'info' reports version {info.get('version')!r}, expected {version}")
+        else:
+            print(f"{path.name}: info reports version {version}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("version")
+    parser.add_argument("--allow-skeleton-adapter", action="store_true")
+    parser.add_argument("jars", nargs="+", type=Path)
+    args = parser.parse_args()
+
+    problems: list[str] = []
+    for path in args.jars:
+        if not path.is_file():
+            problems.append(f"{path}: missing")
+            continue
+        with zipfile.ZipFile(path) as jar:
+            names = set(jar.namelist())
+            if "META-INF/LICENSE" not in names:
+                problems.append(f"{path.name}: no META-INF/LICENSE")
+            elif "Apache License" not in jar.read("META-INF/LICENSE").decode("utf-8", "replace")[:400]:
+                problems.append(f"{path.name}: META-INF/LICENSE is not the Apache License 2.0")
+            found = manifest(jar).get("Implementation-Version") if "META-INF/MANIFEST.MF" in names else None
+            if found != args.version:
+                problems.append(f"{path.name}: Implementation-Version is {found!r}, expected {args.version}")
+            else:
+                print(f"{path.name}: LICENSE and Implementation-Version {args.version}")
+        if path.name.endswith("-all.jar"):
+            check_info(path, args.version, args.allow_skeleton_adapter, problems)
+    if problems:
+        fail("JAR check failed:\n  " + "\n  ".join(problems))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
