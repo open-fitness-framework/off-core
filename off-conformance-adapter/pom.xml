@@ -66,7 +66,7 @@
         </executions>
       </plugin>
 
-      <!-- AC-1: one runnable JAR with all runtime dependencies, attached as classifier "all" -->
+      <!-- Runnable JAR with all runtime dependencies, classifier "all" (PROJ-13 AC-1, PROJ-14 AC-1) -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
@@ -83,6 +83,7 @@
               <createDependencyReducedPom>false</createDependencyReducedPom>
               <filters>
                 <filter>
+                  <!-- runs on the class path: no module descriptors, no signatures, one LICENSE -->
                   <artifact>*:*</artifact>
                   <excludes>
                     <exclude>module-info.class</exclude>
@@ -91,6 +92,10 @@
                     <exclude>META-INF/*.DSA</exclude>
                     <exclude>META-INF/*.RSA</exclude>
                     <exclude>META-INF/*.EC</exclude>
+                    <exclude>META-INF/LICENSE</exclude>
+                    <exclude>META-INF/LICENSE.txt</exclude>
+                    <exclude>META-INF/LICENSE.md</exclude>
+                    <exclude>LICENSE</exclude>
                     <exclude>META-INF/MANIFEST.MF</exclude>
                   </excludes>
                 </filter>
@@ -100,11 +105,18 @@
                   <mainClass>org.openfitnessframework.off.conformance.Main</mainClass>
                   <manifestEntries>
                     <Multi-Release>true</Multi-Release>
+                    <Implementation-Title>${project.name}</Implementation-Title>
+                    <Implementation-Version>${project.version}</Implementation-Version>
                   </manifestEntries>
                 </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/LICENSE</resource>
+                  <file>${maven.multiModuleProjectDirectory}/LICENSE</file>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheNoticeResourceTransformer">
+                  <addHeader>false</addHeader>
+                </transformer>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
-                <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheLicenseResourceTransformer"/>
-                <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheNoticeResourceTransformer"/>
               </transformers>
             </configuration>
           </execution>
