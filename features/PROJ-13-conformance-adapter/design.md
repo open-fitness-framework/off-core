@@ -59,9 +59,11 @@ exactly one file (`--out`).
   command, unknown or repeated options, extra positional arguments → picocli `ParameterException`
   → message on stderr, exit 2. No `--help`/`--version` (they would print to stdout). picocli's own
   stdout writer is pointed at stderr as a safeguard.
-- **Exit codes (AC-2 – AC-4).** `CaseException` → 2. Any other `RuntimeException`/`Error` (except
-  `VirtualMachineError`s other than `StackOverflowError`) → 3 with `<class>: <message>` on stderr,
-  no stack trace, and a partially written `--out` is deleted. 0 only after the file is written.
+- **Exit codes (AC-2 – AC-4).** `CaseException` → 2. Any other exception or `Error` (including I/O
+  errors of the resolver and of writing `--out`) → 3 with `<class>: <message>` on stderr, no stack
+  trace, and a partially written `--out` is deleted. 0 only after the file is written.
+- **stderr noise.** The JSON Schema library logs through SLF4J without a provider; `Main.main` sets
+  `slf4j.internal.verbosity=ERROR` (unless set) so SLF4J's "no providers" warning does not appear.
 - **Output file (EC-1, EC-2, AC-5).** The parent directory of `--out` must exist (else exit 2, checked
   before any work). The result is computed fully in memory, then written with one
   `Files.write(out, bytes)` (create or truncate) — no temporary files. `--out` inside the case
