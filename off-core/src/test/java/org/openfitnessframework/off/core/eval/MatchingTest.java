@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.openfitnessframework.off.core.json.JsonValue;
 import org.openfitnessframework.off.core.model.AcceptedTraceEntry;
 import org.openfitnessframework.off.core.model.DecisionResult;
@@ -328,5 +329,32 @@ class MatchingTest {
     FitnessDecision d = decide(c);
     assertThat(result(d, "schema").excludedTrace())
         .containsExactly(new ExcludedTraceEntry(A, null, List.of("REPORT_UNAVAILABLE")));
+  }
+
+  @Test
+  @Timeout(60)
+  @DisplayName(
+      "§10.3 / §13 AC-8: many requirements and records of one definition are matched without"
+          + " quadratic re-serialization")
+  void manyRequirementsAndRecords() {
+    JsonValue profile = completenessOnly();
+    for (int i = 0; i < 60; i++) {
+      profile = append(profile, "/requirements", completenessRequirement("r" + i, "a" + i, "0.5"));
+    }
+    JsonValue r = measurementOnly(RA, "0.99");
+    for (int i = 0; i < 400; i++) {
+      r =
+          append(
+              r,
+              "/credentialSubject/offReport/assertions",
+              completenessRecord("m" + i, "b" + i, "0.9"));
+    }
+    Case c = decisionCase().profile(profile);
+    c.report(A, sign(r));
+    FitnessDecision d = decide(c);
+    assertThat(d.requirementResults()).hasSize(61);
+    assertThat(result(d, "height-completeness").outcome()).isEqualTo(RequirementOutcome.PASS);
+    assertThat(result(d, "height-completeness").excludedTrace()).hasSize(400);
+    assertThat(result(d, "r0").excludedTrace()).hasSize(400); // heightCompleteness matches exactly
   }
 }
