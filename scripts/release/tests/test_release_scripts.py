@@ -541,5 +541,64 @@ class CheckBundleTest(RepoTest):
         self.assertIn("missing: org/open-fitness-framework/off-conformance-adapter/0.1.0/off-conformance-adapter-0.1.0-cyclonedx.xml", result.stderr)
 
 
+LICENSE_TEXT = "                                 Apache License\n                           Version 2.0, January 2004\n"
+
+FAKE_ADAPTER = """
+import java.nio.file.*;
+public class Main {
+  public static void main(String[] args) throws Exception {
+    String mode = System.getenv().getOrDefault("FAKE_INFO", "ok");
+    if (mode.equals("fail")) { System.err.println("info failed"); System.exit(2); }
+    String version = mode.equals("ok") ? "0.1.0" : mode;
+    Files.writeString(Path.of(args[2]), "{\\"version\\":\\"" + version + "\\"}");
+  }
+}
+"""
+
+
+@unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "needs a JDK")
+class CheckJarsTest(RepoTest):
+    """AC-4, AC-5: the info check of the runnable JAR is strict, in dry runs as in releases."""
+
+    VERSION = "0.1.0"
+
+    def setUp(self) -> None:
+        self.fake = self.repo()
+        src = self.fake.root / "fake"
+        src.mkdir()
+        (src / "Main.java").write_text(FAKE_ADAPTER)
+        subprocess.run(["javac", "-d", str(src), str(src / "Main.java")], check=True)
+        self.jar = self.fake.root / f"off-conformance-adapter-{self.VERSION}-all.jar"
+        with zipfile.ZipFile(self.jar, "w") as jar:
+            jar.writestr(
+                "META-INF/MANIFEST.MF",
+                f"Manifest-Version: 1.0\nMain-Class: Main\nImplementation-Version: {self.VERSION}\n",
+            )
+            jar.writestr("META-INF/LICENSE", LICENSE_TEXT)
+            jar.write(src / "Main.class", "Main.class")
+
+    def check(self, mode: str) -> subprocess.CompletedProcess[str]:
+        return self.fake.script("check-jars", self.VERSION, str(self.jar), env={"FAKE_INFO": mode})
+
+    def test_info_with_the_release_version_passes(self) -> None:
+        result = self.check("ok")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("info reports version 0.1.0", result.stdout)
+
+    def test_info_failure_fails(self) -> None:
+        result = self.check("fail")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("'info --out' exited 2: info failed", result.stderr)
+
+    def test_other_info_version_fails(self) -> None:
+        result = self.check("0.0.9")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("'info' reports version '0.0.9', expected 0.1.0", result.stderr)
+
+    def test_there_is_no_option_to_soften_the_check(self) -> None:
+        result = self.fake.script("check-jars", self.VERSION, "--allow-skeleton-adapter", str(self.jar))
+        self.assertEqual(result.returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
