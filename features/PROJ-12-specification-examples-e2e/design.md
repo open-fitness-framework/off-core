@@ -31,7 +31,17 @@ off-core/src/test/java/.../core/examples/       new test package (public API onl
 +-- TestScopeTest       AC-7, AC-15 (BouncyCastle only in test scope, no clock/network in these tests)
 ```
 The §7.3 test plug-in of PROJ-7 (`HeightCompletenessPlugin`, test code) becomes `public` so the
-new package can use it; its behaviour is unchanged. No main code changes.
+new package can use it; its behaviour is unchanged.
+
+**Main code change (revised PROJ-15 AC-18 / EC-5, answer in #59):** the bounds of a definition's
+`range` are strings in the representation of `valueType` (`"range": {"minimum": "0"}`), as §7.1 and
+every example write them, not typed value objects. `ValueRange` holds the two bound strings; the
+definition reader checks each bound as a string (`WRONG_JSON_TYPE`) with the grammar of `valueType`
+(`INVALID_DECIMAL` / `INVALID_INTEGER_STRING`), then `INVALID_RANGE`; read on its own, a bound must
+be a decimal string (integer strings are decimal strings). The writer writes the strings. The PROJ-7
+range check builds typed values from the bounds with the definition's `valueType` and `unit`, so
+`OUT_OF_RANGE` is unchanged. `TypedValues` gains two small public helpers (value grammar check,
+exact numeric comparison of two value strings).
 
 ## B) Data model
 Nothing is stored. The tests read the vendored files, keep the generated JWS in memory (one cache
@@ -96,4 +106,5 @@ No. Library tests only.
 | Composite resolver (directory index + in-memory JWS) | Everything in memory | The directory resolver also exercises PROJ-5's index reading end to end. |
 | Extension example detected from the requests' `requiredExtensions` | Hard-coded folder name | Works for future guides (EC-4); clinical trial is detected automatically. |
 | Low-level BouncyCastle signer | BC JCA provider | No provider registration, no global state; same RFC 6979 result. |
+| `ValueRange` holds bound strings | Keep typed values and synthesize type/unit on reading | The model mirrors the JSON form; round trip is byte-exact without hidden data. |
 | Generated JWS cached per example | Generate per test | Fewer signatures, same bytes (deterministic). |
