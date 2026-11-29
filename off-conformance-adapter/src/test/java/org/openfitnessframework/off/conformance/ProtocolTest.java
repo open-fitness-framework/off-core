@@ -127,6 +127,16 @@ class ProtocolTest {
     assertUsage(Cases.command("verify", dir, out()), "case.json is missing");
   }
 
+  @Test
+  @DisplayName("AC-5: a case.json linking outside the case directory is exit 2")
+  void caseJsonOutside() throws IOException {
+    Path outside = tmp.resolve("outside.json");
+    Cases.write(outside, "{\"inputs\":{}}");
+    Path dir = Files.createDirectories(tmp.resolve("case"));
+    Files.createSymbolicLink(dir.resolve("case.json"), outside);
+    assertUsage(Cases.command("verify", dir, out()), "outside the case directory");
+  }
+
   @ParameterizedTest(name = "AC-7: case.json {0} is exit 2")
   @ValueSource(strings = {"{", "[]", "{\"inputs\":[]}", "{\"id\":\"x\"}", "{\"a\":1,\"a\":2}"})
   void invalidCaseJson(String text) throws IOException {

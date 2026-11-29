@@ -48,6 +48,9 @@ final class CaseDirectory {
     if (!Files.isRegularFile(file)) {
       throw new CaseException(CASE_FILE + " is missing in " + dir);
     }
+    if (!confined(dir, file)) {
+      throw new CaseException(CASE_FILE + " lies outside the case directory (symbolic link)");
+    }
     Validation<JsonValue> json = OffJson.parse(read(file));
     if (!json.isValid()) {
       throw CaseException.of(CASE_FILE + " is not strict JSON", json.violations());
@@ -72,6 +75,15 @@ final class CaseDirectory {
           "the artifact index " + indexPath(inputs) + " is invalid", resolver.violations());
     }
     return new CaseDirectory(inputs, resolver.value());
+  }
+
+  /** AC-5: the real path of a file (after symbolic links) lies inside the directory. */
+  private static boolean confined(Path dir, Path file) {
+    try {
+      return file.toRealPath().startsWith(dir.toRealPath());
+    } catch (IOException e) {
+      throw new CaseException(CASE_FILE + " cannot be read: " + e.getMessage());
+    }
   }
 
   private static byte[] read(Path file) {
