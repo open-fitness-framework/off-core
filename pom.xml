@@ -420,7 +420,7 @@
             </executions>
           </plugin>
           <plugin>
-            <!-- The license for the javadoc JAR: copied into the javadoc resources directory -->
+            <!-- The license for the javadoc JAR: copied into the javadoc output directory before it is packaged -->
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-resources-plugin</artifactId>
             <executions>
@@ -431,7 +431,7 @@
                 </goals>
                 <phase>prepare-package</phase>
                 <configuration>
-                  <outputDirectory>${project.build.directory}/javadoc-resources/META-INF</outputDirectory>
+                  <outputDirectory>${project.build.directory}/javadoc-jar/apidocs/META-INF</outputDirectory>
                   <resources>
                     <resource>
                       <directory>${maven.multiModuleProjectDirectory}</directory>
@@ -454,7 +454,7 @@
                   <goal>jar</goal>
                 </goals>
                 <configuration>
-                  <javadocDirectory>${project.build.directory}/javadoc-resources</javadocDirectory>
+                  <outputDirectory>${project.build.directory}/javadoc-jar</outputDirectory>
                   <archive>
                     <manifest>
                       <addDefaultImplementationEntries>true</addDefaultImplementationEntries>

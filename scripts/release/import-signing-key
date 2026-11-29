@@ -15,7 +15,7 @@ fi
 home=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/off-release-gpg.XXXXXX")
 chmod 700 "$home"
 printf '%s\n' "$GPG_PRIVATE_KEY" | GNUPGHOME="$home" gpg --batch --quiet --import 2>/dev/null
-listing=$(GNUPGHOME="$home" gpg --batch --with-colons --list-secret-keys)
+listing=$(GNUPGHOME="$home" gpg --batch --with-colons --list-secret-keys 2>/dev/null)
 fingerprint=$(awk -F: '$1 == "fpr" { print $10; exit }' <<<"$listing")
 if [ -z "$fingerprint" ]; then
   echo "ERROR: GPG_PRIVATE_KEY contains no secret key" >&2

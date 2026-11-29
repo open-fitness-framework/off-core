@@ -76,7 +76,7 @@ def check_pom(name: str, data: bytes, parent: ET.Element | None, problems: list[
         if not (text(project, field) or text(parent, field)):
             problems.append(f"{name}: no <url>")
     licenses = own_or_inherited("m:licenses")
-    names = " ".join(text(lic, "m:name") + " " + text(lic, "m:url") for lic in (licenses or []))
+    names = " ".join(text(lic, "m:name") + " " + text(lic, "m:url") for lic in (licenses if licenses is not None else []))
     if not re.search(r"Apache License, Version 2\.0|Apache-2\.0|apache\.org/licenses/LICENSE-2\.0", names):
         problems.append(f"{name}: no Apache-2.0 license")
     developers = own_or_inherited("m:developers")

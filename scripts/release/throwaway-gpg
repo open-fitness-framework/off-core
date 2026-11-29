@@ -13,7 +13,7 @@ passphrase=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
 GNUPGHOME="$home" gpg --batch --quiet --pinentry-mode loopback --passphrase "$passphrase" \
   --quick-generate-key "off-core dry run (throwaway, not the release key) <dry-run@invalid>" \
   ed25519 sign 1d 2>/dev/null
-fingerprint=$(GNUPGHOME="$home" gpg --batch --with-colons --list-secret-keys | awk -F: '$1 == "fpr" { print $10; exit }')
+fingerprint=$(GNUPGHOME="$home" gpg --batch --with-colons --list-secret-keys 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')
 echo "throwaway GPG key for this dry run: $fingerprint" >&2
 printf 'export GNUPGHOME=%q\n' "$home"
 printf 'export MAVEN_GPG_PASSPHRASE=%q\n' "$passphrase"
