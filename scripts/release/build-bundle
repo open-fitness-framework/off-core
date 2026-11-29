@@ -24,7 +24,9 @@ if [ -z "${GNUPGHOME:-}" ] || [ -z "${MAVEN_GPG_PASSPHRASE+set}" ]; then
   exit 1
 fi
 
-./mvnw -B -Prelease -DskipTests deploy dependency:list \
+# Tests and coverage gates ran in the checks before (verify on 21 and 25); without tests the
+# coverage check would only see an empty run, so it is skipped here together with the tests.
+./mvnw -B -Prelease -DskipTests -Djacoco.skip=true deploy dependency:list \
   -DincludeScope=runtime -DoutputFile=target/runtime-dependencies.txt -DappendOutput=false
 
 bundle=target/central-publishing/central-bundle.zip
