@@ -18,3 +18,6 @@ target/
 # OS
 .DS_Store
 Thumbs.db
+
+# Python bytecode of the release scripts
+__pycache__/

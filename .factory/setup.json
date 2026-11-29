@@ -9,6 +9,7 @@
     "test": "./mvnw -B test",
     "build": "./mvnw -B verify",
     "workflows": ".github/scripts/actionlint",
-    "reproducible": ".github/scripts/check-reproducible"
+    "reproducible": ".github/scripts/check-reproducible",
+    "release-scripts": "python3 -m unittest discover -s scripts/release/tests -t scripts/release/tests"
   }
 }

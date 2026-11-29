@@ -16,11 +16,51 @@ off-core contains no network code and no domain-specific checks. The first versi
 
 **License:** [Apache License 2.0](LICENSE).
 
-**Status:** not yet implemented. See the [briefing](docs/briefing.md) for the planned scope.
+**Status:** the OFF core of specification `0.3-draft` is implemented; the first release is `0.1.0`. Changes are listed in the [changelog](CHANGELOG.md).
 
-## Conformance adapter
+## Using off-core
 
-The module `off-conformance-adapter` is the CLI that the [off-conformance](https://github.com/open-fitness-framework/off-conformance) suite runs (PROJ-13). Build it and run a sample case:
+off-core is published on Maven Central (Java 21 or newer). Replace `0.1.0` with the [latest version](https://central.sonatype.com/artifact/org.open-fitness-framework/off-core).
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>org.open-fitness-framework</groupId>
+  <artifactId>off-core</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+Gradle (Kotlin DSL):
+
+```kotlin
+implementation("org.open-fitness-framework:off-core:0.1.0")
+```
+
+Gradle (Groovy DSL):
+
+```groovy
+implementation 'org.open-fitness-framework:off-core:0.1.0'
+```
+
+Every release comes with sources and javadoc JARs, GPG signatures and a CycloneDX SBOM (classifier `cyclonedx`).
+
+## Running the conformance adapter
+
+The adapter is published as a runnable JAR with all dependencies (classifier `all`), on Maven Central and on the [GitHub Release](https://github.com/open-fitness-framework/off-core/releases) of each version:
+
+```sh
+VERSION=0.1.0
+curl -fLO "https://repo.maven.apache.org/maven2/org/open-fitness-framework/off-conformance-adapter/$VERSION/off-conformance-adapter-$VERSION-all.jar"
+java -jar "off-conformance-adapter-$VERSION-all.jar" info --out info.json
+```
+
+Or with Maven: `mvn dependency:copy -Dartifact=org.open-fitness-framework:off-conformance-adapter:$VERSION:jar:all -DoutputDirectory=.`
+
+The module `off-conformance-adapter` is the CLI that the [off-conformance](https://github.com/open-fitness-framework/off-conformance) suite runs (PROJ-13). Commands: `evaluate|verify|validate|sign --case <dir> --out <file>` and `info --out <file>`, each optionally with `--pretty`. The result is written only to `--out` (JCS JSON; `sign` writes the JWS); stdout stays empty. Exit codes: `0` result written, `2` usage error or invalid case content, `3` internal error. The case layout it reads is proposed in [off-conformance#3](https://github.com/open-fitness-framework/off-conformance/issues/3); details in [the design](features/PROJ-13-conformance-adapter/design.md).
+
+To build it from source and run a sample case:
 
 ```sh
 ./mvnw -B package
@@ -29,4 +69,31 @@ off-conformance-adapter/bin/off-conformance-adapter evaluate \
   --case off-conformance-adapter/src/test/resources/cases/evaluate-appendix-a --out decision.json --pretty
 ```
 
-Commands: `evaluate|verify|validate|sign --case <dir> --out <file>` and `info --out <file>`, each optionally with `--pretty`. The result is written only to `--out` (JCS JSON; `sign` writes the JWS); stdout stays empty. Exit codes: `0` result written, `2` usage error or invalid case content, `3` internal error. The case layout it reads is proposed in [off-conformance#3](https://github.com/open-fitness-framework/off-conformance/issues/3); details in [the design](features/PROJ-13-conformance-adapter/design.md).
+## Verifying a release
+
+**GPG signature** (every file on Maven Central has a `.asc`). The release key is published on `keys.openpgp.org` and `keyserver.ubuntu.com`:
+
+```sh
+curl -fLO "https://repo.maven.apache.org/maven2/org/open-fitness-framework/off-core/$VERSION/off-core-$VERSION.jar"
+curl -fLO "https://repo.maven.apache.org/maven2/org/open-fitness-framework/off-core/$VERSION/off-core-$VERSION.jar.asc"
+gpg --keyserver hkps://keys.openpgp.org --auto-key-retrieve --verify "off-core-$VERSION.jar.asc" "off-core-$VERSION.jar"
+```
+
+The signature is made by the CI signing subkey of the off-core release key; `gpg` shows the primary key's fingerprint as the signer.
+
+**Checksums:** each GitHub Release has a `SHA256SUMS` file covering all release JARs (main, sources, javadoc and the runnable adapter JAR):
+
+```sh
+gh release download "v$VERSION" --repo open-fitness-framework/off-core --pattern SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+**Build provenance:** every release JAR has a GitHub artifact attestation. It proves that the file was built by the release workflow of this repository from the tagged commit:
+
+```sh
+gh attestation verify "off-core-$VERSION.jar" --repo open-fitness-framework/off-core
+```
+
+## Releasing
+
+Maintainers: see the release runbook in [`docs/operations.md`](docs/operations.md) (section 10).
