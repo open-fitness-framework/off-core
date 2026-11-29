@@ -6,7 +6,7 @@
 ## Dependencies
 - PROJ-10 (`Evaluator`), PROJ-11 (report issuing), PROJ-6 (verification, software signer), PROJ-7 (supported definitions, plug-in interface), PROJ-8 (key lookup), PROJ-4/PROJ-15 (readers), PROJ-5 (`artifacts.json` resolver, JCS): all must be merged before this feature is built.
 - Basis: the adapter protocol in the `off-conformance` briefing (§4.1 conformance classes, §4.4 adapter protocol). The protocol and the case format are not yet specified in `off-conformance`; this feature implements a provisional reading, proposed to `off-conformance` (issue linked below).
-- Followed by PROJ-12 (end-to-end cases; adds plug-ins for the guides' definitions in the adapter module), PROJ-14 (release).
+- Followed by PROJ-14 (release). PROJ-12 runs the specification's examples through the library directly and needs no adapter plug-ins.
 
 ## User Stories
 - As the `off-conformance` runner I want to call off-core through one executable with `evaluate`, `verify`, `validate`, `sign` and `info`, reading only the case directory and writing one result file, so that off-core can be tested like any other implementation.
@@ -17,7 +17,7 @@
 - The `off-conformance` runner, case format, fixtures and expectations (separate repository).
 - Network access of any kind; timeouts (enforced by the runner).
 - Extensions E1–E5 and their conformance classes.
-- Plug-ins for the guides' definitions (PROJ-12); domain plug-ins in the library.
+- Plug-ins for the guides' definitions (not needed: cases declare them in `supportedDefinitions` for generic support); domain plug-ins in the library.
 - Any server mode or interactive use.
 - Publishing the adapter (PROJ-14).
 
@@ -85,4 +85,4 @@
 - `evaluate` derives decision `id`, `decidedAt` and evaluator identity deterministically, so output is byte-identical per case (2026-11-28).
 - `verify` and `validate` report spec reason codes plus off-core detail codes with pointers (2026-11-28).
 - Invalid case content is a harness failure (exit 2); failures of artifacts pinned by a request are part of the evaluation (2026-11-28).
-- Definitions are supported "generic only" when the case lists them; plug-ins for specification examples live in the adapter module (§7.3 example here, guides in PROJ-12); `info` reports plug-in definitions and `genericSupport: case-declared` (2026-11-28).
+- Definitions are supported "generic only" when the case lists them; plug-ins for specification examples live in the adapter module (only the §7.3 example; revised 2026-11-29: the guides need no plug-ins, see PROJ-12); `info` reports plug-in definitions and `genericSupport: case-declared` (2026-11-28).
