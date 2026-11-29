@@ -17,3 +17,16 @@ off-core contains no network code and no domain-specific checks. The first versi
 **License:** [Apache License 2.0](LICENSE).
 
 **Status:** not yet implemented. See the [briefing](docs/briefing.md) for the planned scope.
+
+## Conformance adapter
+
+The module `off-conformance-adapter` is the CLI that the [off-conformance](https://github.com/open-fitness-framework/off-conformance) suite runs (PROJ-13). Build it and run a sample case:
+
+```sh
+./mvnw -B package
+off-conformance-adapter/bin/off-conformance-adapter info --out info.json
+off-conformance-adapter/bin/off-conformance-adapter evaluate \
+  --case off-conformance-adapter/src/test/resources/cases/evaluate-appendix-a --out decision.json --pretty
+```
+
+Commands: `evaluate|verify|validate|sign --case <dir> --out <file>` and `info --out <file>`, each optionally with `--pretty`. The result is written only to `--out` (JCS JSON; `sign` writes the JWS); stdout stays empty. Exit codes: `0` result written, `2` usage error or invalid case content, `3` internal error. The case layout it reads is proposed in [off-conformance#3](https://github.com/open-fitness-framework/off-conformance/issues/3); details in [the design](features/PROJ-13-conformance-adapter/design.md).
