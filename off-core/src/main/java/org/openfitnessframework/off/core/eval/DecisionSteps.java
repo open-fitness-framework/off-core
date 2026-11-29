@@ -19,6 +19,7 @@ import org.openfitnessframework.off.core.jose.VerifiedReport;
 import org.openfitnessframework.off.core.model.AcceptedTraceEntry;
 import org.openfitnessframework.off.core.model.ArtifactRef;
 import org.openfitnessframework.off.core.model.AssertionRecord;
+import org.openfitnessframework.off.core.model.Condition;
 import org.openfitnessframework.off.core.model.DecisionResult;
 import org.openfitnessframework.off.core.model.EvaluationStatus;
 import org.openfitnessframework.off.core.model.ExcludedTraceEntry;
@@ -281,22 +282,37 @@ final class DecisionSteps {
       excluded.add(new ExcludedTraceEntry(reportId, record.id(), List.of(n.name())));
       return;
     }
-    TypedValue typed = (TypedValue) value;
-    Validation<Boolean> comparison =
-        TypedValues.compare(
-            typed, requirement.condition().operator(), requirement.condition().expected());
-    if (!comparison.isValid()) {
-      // AC-18: defensive; PROJ-7 prevents type and unit mismatches. Never a FAIL.
-      LinkedHashSet<String> invalid = new LinkedHashSet<>();
-      addViolations(invalid, comparison.violations());
-      excluded.add(new ExcludedTraceEntry(reportId, record.id(), List.copyOf(invalid)));
-      return;
+    Comparison comparison = compare((TypedValue) value, requirement.condition());
+    PredicateResult predicate = comparison.predicate();
+    if (predicate == null) {
+      excluded.add(new ExcludedTraceEntry(reportId, record.id(), comparison.reasons()));
+    } else {
+      accepted.add(new AcceptedTraceEntry(reportId, record.id(), predicate));
     }
-    accepted.add(
-        new AcceptedTraceEntry(
-            reportId,
-            record.id(),
-            comparison.value() ? PredicateResult.PASS : PredicateResult.FAIL));
+  }
+
+  /**
+   * The result of comparing a decisive value with a condition.
+   *
+   * @param predicate {@code PASS} or {@code FAIL}, or {@code null} if the comparison failed
+   * @param reasons the exclusion reasons if the comparison failed, otherwise empty
+   */
+  record Comparison(@Nullable PredicateResult predicate, List<String> reasons) {}
+
+  /**
+   * §10.3, AC-17, AC-18: compares a decisive value with the condition exactly. A type or unit
+   * mismatch (prevented by PROJ-7, so defensive) gives {@code INVALID_VALUE} or {@code
+   * UNIT_MISMATCH}, never {@code FAIL}.
+   */
+  static Comparison compare(TypedValue value, Condition condition) {
+    Validation<Boolean> result =
+        TypedValues.compare(value, condition.operator(), condition.expected());
+    if (!result.isValid()) {
+      LinkedHashSet<String> reasons = new LinkedHashSet<>();
+      addViolations(reasons, result.violations());
+      return new Comparison(null, List.copyOf(reasons));
+    }
+    return new Comparison(result.value() ? PredicateResult.PASS : PredicateResult.FAIL, List.of());
   }
 
   /**
