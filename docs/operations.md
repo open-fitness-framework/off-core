@@ -116,12 +116,13 @@ The GPG primary key is not a CI secret: it exists only in the offline copy (sect
 
 ## 11. One-time steps (human)
 
-- [ ] GitHub Actions allowed in the repo (Settings → Actions → General)
-- [ ] Dependabot alerts and security updates on; private vulnerability reporting on
-- [ ] Branch protection on `main`: PR required, CI checks required
-- [ ] Before PROJ-14: Central Portal account, namespace `org.open-fitness-framework` verified with a DNS TXT record on `open-fitness-framework.org`
-- [ ] Before PROJ-14: GPG release key created, public key on a keyserver, offline copy at the location named in section 3
-- [ ] Before PROJ-14: GitHub environment `release` (required reviewer: you, tags `v*` only) with the secrets from section 6 (`GPG_PRIVATE_KEY` holds the signing subkey only)
+- [x] GitHub Actions allowed in the repo (Settings → Actions → General)
+- [ ] Dependabot alerts and security updates on; private vulnerability reporting on. State 2026-11-29: alerts on; **security updates and private vulnerability reporting still off**
+- [x] Branch protection on `main`: PR required, CI checks required (organisation rulesets "[tf] Protect default branch" and "[tf] Require PR and status checks", with `Checks (Java 21)` and `Checks (Java 25)` required)
+- [x] Before PROJ-14: Central Portal account, namespace `org.open-fitness-framework` verified with a DNS TXT record on `open-fitness-framework.org`
+- [x] Before PROJ-14: GPG release key created, public key on a keyserver, offline copy at the location named in section 3
+- [x] Before PROJ-14: GitHub environment `release` (required reviewer: you, tags `v*` only) with the secrets from section 6 (`GPG_PRIVATE_KEY` holds the signing subkey only)
+  - Administrators may still bypass the environment's protection rules (GitHub setting "Allow administrators to bypass configured protection rules" is on). Decision 2026-11-29: keep it until the project approaches 1.0, then switch it off so that every release needs the approval.
 - [ ] Add `SECURITY.md` (supported versions, report through GitHub private vulnerability reporting). Section 5 relies on it; not created by PROJ-1, which may only change docs
 - [ ] Add `distributionSha256Sum` for the Maven distribution to `.mvn/wrapper/maven-wrapper.properties`, so the wrapper verifies what it downloads. Prerequisite: `unzip` in `.factory/Dockerfile`, otherwise the wrapper falls back to the `.tar.gz`, whose checksum differs (found in PROJ-2)
 

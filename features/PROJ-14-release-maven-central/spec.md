@@ -10,10 +10,10 @@
 
 ## Prerequisites (human)
 The factory builds and tests everything in dry-run mode; only the real release needs these. It asks in its issue if one of them is needed and not ticked.
-- [ ] Central Portal account; namespace `org.open-fitness-framework` verified by a DNS TXT record on `open-fitness-framework.org`
-- [ ] GPG release key: primary key (certify only) in the offline copy (`docs/operations.md` section 3), a signing subkey for CI; public key published on `keys.openpgp.org` and `keyserver.ubuntu.com`
-- [ ] GitHub environment `release`: required reviewer (the maintainer), deployment only from tags `v*`, secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_TOKEN`, `GPG_PRIVATE_KEY` (signing subkey only), `GPG_PASSPHRASE`
-- [ ] Central Portal user token created for the account and stored as the two `MAVEN_CENTRAL_*` secrets
+- [x] Central Portal account; namespace `org.open-fitness-framework` verified by a DNS TXT record on `open-fitness-framework.org`
+- [x] GPG release key: primary key (certify only) in the offline copy (`docs/operations.md` section 3), a signing subkey for CI; public key published on `keys.openpgp.org` and `keyserver.ubuntu.com`
+- [x] GitHub environment `release`: required reviewer (the maintainer), deployment only from tags `v*`, secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_TOKEN`, `GPG_PRIVATE_KEY` (signing subkey only), `GPG_PASSPHRASE`
+- [x] Central Portal user token created for the account and stored as the two `MAVEN_CENTRAL_*` secrets
 
 ## User Stories
 - As a developer of the OFE, OFC or OVA, or a third-party implementer, I want to add `org.open-fitness-framework:off-core` from Maven Central with sources and javadoc, so that I can use the reference implementation like any other library.
