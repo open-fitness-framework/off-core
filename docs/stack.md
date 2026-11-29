@@ -16,7 +16,7 @@
   - `com.networknt:json-schema-validator` (JSON Schema 2020-12, remote `$ref` loading off);
   - JSpecify (`@Nullable` annotations).
 - **ES256 / JWS:** the JDK's own crypto (`SHA256withECDSAinP1363Format`) plus our own strict compact-JWS parser. No JOSE library at runtime.
-- **Tests:** JUnit 5 + AssertJ. Nimbus JOSE+JWT in test scope only, as an independent cross-check of signing and verification.
+- **Tests:** JUnit 5 + AssertJ. Nimbus JOSE+JWT in test scope only, as an independent cross-check of signing and verification. BouncyCastle (`bcprov`) in test scope only, to sign the specification's example reports with deterministic ECDSA (RFC 6979), which the JDK does not provide (PROJ-12).
 - **Quality:**
   - Spotless with google-java-format;
   - Error Prone + NullAway;
