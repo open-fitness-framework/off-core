@@ -105,3 +105,11 @@ No. Library feature without storage, service or network.
 - **Extra limitation line for an unnameable report** | **Alternative:** throw, or drop silently |
   **Trade-off:** keeps AC-2 (never throws) and §11 (every report accounted for) in a corner case
   the spec does not cover (2026-11-29)
+
+## Implementation notes
+- Built as planned in the exported package `org.openfitnessframework.off.core.eval`: `Evaluator` (public façade, `create` + `evaluate`) and the package-private `DecisionSteps` (steps 6–8, trace order, limitations). Traces and limitations did not need their own classes; the comparators `EXCLUDED_ORDER` / `ACCEPTED_ORDER` live in `DecisionSteps`.
+- The fixed limitation lines are public constants `Evaluator.SUBMITTED_ONLY` and `Evaluator.NO_REVOCATION`.
+- Matching keys every statement once (definition + JCS text of the parameters) instead of comparing pairs; found in QA, keeps matching linear in records × requirements.
+- The comparison is a package-private `DecisionSteps.compare`, so the defensive AC-18 path is tested directly (PROJ-7 prevents it end to end).
+- Request reading: a valid request is read once to check `decidedAt` against `evaluatedAt`, then passed to `EvaluationPreparation.prepare` as a model; invalid bytes go to the bytes overload so PROJ-9 produces its errors.
+- Tests: `EvaluatorTest`, `DecisionAppendixATest`, `MatchingTest`, `RecordAdmissionTest`, `OutcomeTest`, `DeterminismTest`, `DecisionSection15Test`; fixtures in `DecisionFixtures` (A.6 definitions as own fixtures, re-pinned into A.1, A.2 and A.3).
