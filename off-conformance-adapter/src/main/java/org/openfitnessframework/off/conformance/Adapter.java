@@ -1,6 +1,7 @@
 package org.openfitnessframework.off.conformance;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.nio.file.Files;
@@ -75,8 +76,12 @@ final class Adapter {
               default -> throw new IllegalStateException("unknown command " + name);
             };
       }
+      // AC-4: only a file this run opened (and so truncated) is removed after a failure
+      OutputStream stream = Files.newOutputStream(out);
       writing = true;
-      Files.write(out, result);
+      try (stream) {
+        stream.write(result);
+      }
       return EXIT_OK;
     } catch (CaseException e) {
       err.println("off-conformance-adapter " + name + ": " + e.getMessage());

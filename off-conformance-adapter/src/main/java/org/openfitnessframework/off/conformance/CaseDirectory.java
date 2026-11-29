@@ -32,6 +32,13 @@ final class CaseDirectory {
   /** The case file in the case directory. */
   static final String CASE_FILE = "case.json";
 
+  /** The reason for an artifact the index does not list (no local path, AC-10). */
+  static final String NOT_IN_INDEX = "not in the case's artifact index";
+
+  /** The reason for a listed artifact whose file cannot be read (no local path, AC-10). */
+  static final String NOT_READABLE =
+      "listed in the case's artifact index, but its file cannot be read from the case directory";
+
   private final JsonObject inputs;
   private final LocalDirectoryResolver resolver;
   private final VerifiedResolution resolution;
@@ -133,9 +140,20 @@ final class CaseDirectory {
     return result;
   }
 
-  /** The resolver over the case's index. */
+  /**
+   * The resolver over the case's index for the evaluator. A "missing" answer carries a reason
+   * without a local path, so a decision does not depend on where the case lies (AC-10, AC-21).
+   */
   ArtifactResolver resolver() {
-    return resolver;
+    return ref ->
+        switch (resolver.lookup(ref)) {
+          case ArtifactResolver.Found found -> found;
+          case ArtifactResolver.Missing missing ->
+              ArtifactResolver.Lookup.missing(
+                  missing.reason().startsWith(LocalDirectoryResolver.INDEX_FILE + " in ")
+                      ? NOT_IN_INDEX
+                      : NOT_READABLE);
+        };
   }
 
   /** A required {@code ArtifactRef} member of {@code inputs}. */
