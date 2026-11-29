@@ -1,11 +1,16 @@
 package org.openfitnessframework.off.core.eval;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
@@ -16,6 +21,7 @@ import org.openfitnessframework.off.core.definition.RecordCheck;
 import org.openfitnessframework.off.core.definition.ReportContext;
 import org.openfitnessframework.off.core.definition.SupportedDefinitions;
 import org.openfitnessframework.off.core.jose.VerifiedReport;
+import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.model.AcceptedTraceEntry;
 import org.openfitnessframework.off.core.model.ArtifactRef;
 import org.openfitnessframework.off.core.model.AssertionRecord;
@@ -85,6 +91,32 @@ final class DecisionSteps {
   private final List<InventoryEntry.Applicable> applicable = new ArrayList<>();
   private final List<PreExcluded> preExcluded = new ArrayList<>();
 
+  /** The requirement ids per statement (definition and JCS parameters), for exact matching. */
+  private final Map<StatementKey, Set<String>> statements = new HashMap<>();
+
+  /** The definitions used by requirements. */
+  private final Set<ArtifactRef> requiredDefinitions = new HashSet<>();
+
+  /** The statement key of each record seen, computed once (records compare by identity). */
+  private final IdentityHashMap<AssertionRecord, StatementKey> recordKeys = new IdentityHashMap<>();
+
+  /**
+   * A statement: the definition and the JCS text of the parameters ({@code null} if the parameters
+   * cannot be written as JCS; such parameters never match).
+   */
+  private record StatementKey(ArtifactRef definition, @Nullable String parameters) {
+
+    static StatementKey of(ArtifactRef definition, JsonObject parameters) {
+      Validation<byte[]> jcs = Jcs.write(parameters);
+      return new StatementKey(
+          definition, jcs.isValid() ? new String(jcs.value(), StandardCharsets.UTF_8) : null);
+    }
+
+    boolean matches(StatementKey other) {
+      return parameters != null && equals(other);
+    }
+  }
+
   /**
    * A report excluded or quarantined in steps 2–5.
    *
@@ -110,6 +142,10 @@ final class DecisionSteps {
     this.policy = prepared.policy();
     this.evaluatedAt = prepared.request().evaluatedAt();
     this.requirements = prepared.profile().requirements();
+    for (Requirement requirement : requirements) {
+      statements.computeIfAbsent(key(requirement), k -> new HashSet<>()).add(requirement.id());
+      requiredDefinitions.add(requirement.statement().definition());
+    }
     for (InventoryEntry entry : prepared.inventory()) {
       switch (entry) {
         case InventoryEntry.Applicable a -> applicable.add(a);
@@ -189,7 +225,7 @@ final class DecisionSteps {
         if (!record.definition().equals(requirement.statement().definition())) {
           continue;
         }
-        if (!Jcs.parametersEqual(record.parameters(), requirement.statement().parameters())) {
+        if (!key(record).matches(key(requirement))) {
           if (!matchesOther(record, requirement)) {
             excluded.add(
                 new ExcludedTraceEntry(credential.id(), record.id(), List.of(PARAMETERS_MISMATCH)));
@@ -238,14 +274,21 @@ final class DecisionSteps {
 
   /** §10.3: the record exactly matches another requirement of the profile. */
   private boolean matchesOther(AssertionRecord record, Requirement self) {
-    for (Requirement other : requirements) {
-      if (!other.id().equals(self.id())
-          && record.definition().equals(other.statement().definition())
-          && Jcs.parametersEqual(record.parameters(), other.statement().parameters())) {
-        return true;
-      }
+    StatementKey key = key(record);
+    if (key.parameters() == null) {
+      return false;
     }
-    return false;
+    Set<String> ids = statements.getOrDefault(key, Set.of());
+    return ids.size() > (ids.contains(self.id()) ? 1 : 0);
+  }
+
+  private StatementKey key(AssertionRecord record) {
+    return recordKeys.computeIfAbsent(record, r -> StatementKey.of(r.definition(), r.parameters()));
+  }
+
+  private static StatementKey key(Requirement requirement) {
+    return StatementKey.of(
+        requirement.statement().definition(), requirement.statement().parameters());
   }
 
   // ---------------------------------------------------------------- step 7: admission
@@ -426,10 +469,8 @@ final class DecisionSteps {
   /** AC-12: a record of the report uses the definition of a requirement. */
   private boolean relevant(VerifiedReport report) {
     for (AssertionRecord record : report.credential().offReport().assertions()) {
-      for (Requirement requirement : requirements) {
-        if (record.definition().equals(requirement.statement().definition())) {
-          return true;
-        }
+      if (requiredDefinitions.contains(record.definition())) {
+        return true;
       }
     }
     return false;
