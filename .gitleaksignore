@@ -11,3 +11,19 @@
 1e7229caba7909445cdaedb808b803db5bd6307b:off-core/src/test/java/org/openfitnessframework/off/core/jose/SoftwareSignerTest.java:private-key:169
 c3eab6702799f5483f21de2eb863c5435cfb769c:off-core/src/test/java/org/openfitnessframework/off/core/jose/SoftwareSignerTest.java:private-key:85
 c3eab6702799f5483f21de2eb863c5435cfb769c:off-core/src/test/java/org/openfitnessframework/off/core/jose/SoftwareSignerTest.java:private-key:169
+
+# Gitleaks false positives, ignored by exact fingerprint (commit:file:rule:line).
+#
+# The conformance adapter's sample cases (PROJ-13) contain test JWS: signed with the published
+# TEST ONLY key of PROJ-6 (kid https://validator.example/issuer#key-1), deliberately tampered,
+# or with alg none. The rule jwt matches every JWS. Commit cb60bc1 is on main; 983b51a is the
+# same change on the factory branch factory/65. Every other finding, including new commits
+# touching these files, is still reported. Never add fingerprints of real secrets here.
+983b51a96d96e27cc115bd71108d9f3020dab3a9:off-conformance-adapter/src/test/resources/cases/evaluate-appendix-a/report.jwt:jwt:1
+983b51a96d96e27cc115bd71108d9f3020dab3a9:off-conformance-adapter/src/test/resources/cases/verify-alg-none/report.jwt:jwt:1
+983b51a96d96e27cc115bd71108d9f3020dab3a9:off-conformance-adapter/src/test/resources/cases/verify-tampered/report.jwt:jwt:1
+983b51a96d96e27cc115bd71108d9f3020dab3a9:off-conformance-adapter/src/test/resources/cases/verify-valid/report.jwt:jwt:1
+cb60bc18b55efd7803dff99951116d4d5c269079:off-conformance-adapter/src/test/resources/cases/evaluate-appendix-a/report.jwt:jwt:1
+cb60bc18b55efd7803dff99951116d4d5c269079:off-conformance-adapter/src/test/resources/cases/verify-alg-none/report.jwt:jwt:1
+cb60bc18b55efd7803dff99951116d4d5c269079:off-conformance-adapter/src/test/resources/cases/verify-tampered/report.jwt:jwt:1
+cb60bc18b55efd7803dff99951116d4d5c269079:off-conformance-adapter/src/test/resources/cases/verify-valid/report.jwt:jwt:1
