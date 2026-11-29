@@ -133,3 +133,10 @@ No. Library feature without storage, service or network.
 - **Structure before declared extensions in step 2** | **Alternative:** extension first |
   **Trade-off:** follows the order of §10.2 ("credential structure … Check declared extension
   support"); a report that only declares an extension gets `UNSUPPORTED_EXTENSION` (2026-11-29)
+
+## Implementation notes
+- Built as planned in the new exported package `org.openfitnessframework.off.core.eval`: `EvaluationPreparation` (façade, two `prepare` overloads for bytes and model), `EvaluationLimits`, `PreparationResult`, `EvaluationError`, `PreparedEvaluation`, `InventoryEntry` (`Applicable`, `Excluded`, `Duplicate`, `Quarantined`), `ReportReason`, `ReportReasonCode`.
+- Deviation: the implementation classes `InputStep`, `ReportSteps` (steps 2–5 incl. deduplication) and `ByteBudget` are package-private in `eval` instead of an `.internal` package; they need no access from other packages and stay invisible outside the module either way.
+- Deviation: `PreparedEvaluation` does not hold the key lookup. `TrustPolicyKeyLookup` has identity equality, which would make two equal preparations unequal (AC-29); PROJ-10 rebuilds it with `TrustPolicies.keyLookup(policy())`.
+- The extension-union cross-check is a static helper (`InputStep.extensionsConsistent`) and tested directly: with off-core's validation, request, profile and policy can never declare extensions, so the check cannot fail through the public API today. The same holds for `SCOPE_MISMATCH`: the core knows only the `whole` scope, so the comparison is in place but cannot differ.
+- Tests: `InputStepTest`, `ReportAuthenticationTest`, `SubjectTimeTest`, `DeduplicationTest`, `InventoryTest` (states, permutations, total limit, locale/time zone, source and code checks), `Section15Test`, `AppendixATest`, `EvaluationLimitsTest`, `ResultTypesTest`; fixtures in `EvalFixtures` (A.3 with TEST ONLY key 1 under the A.3 key id, reports signed with it).

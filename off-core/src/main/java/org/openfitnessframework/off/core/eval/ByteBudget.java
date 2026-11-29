@@ -25,10 +25,6 @@ final class ByteBudget {
     return total > max;
   }
 
-  long total() {
-    return total;
-  }
-
   long max() {
     return max;
   }
