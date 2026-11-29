@@ -122,6 +122,13 @@ exactly one file (`--out`).
   A missing detail member is `INVALID_VALUE` instead of an exception.
 - **Output (AC-6, AC-21).** `Jcs.write` of the JSON tree. `--pretty` re-indents the JCS text (two
   spaces, `": "`), so member order and escaping stay JCS. No locale, clock or platform input.
+- **No local path in a result (AC-10, AC-21).** The evaluator gets a wrapper around the PROJ-5
+  `LocalDirectoryResolver`: a "missing" answer carries a fixed reason without a path ("not in the
+  case's artifact index", or "listed … but its file cannot be read from the case directory"), so
+  an error decision (EC-4, missing policy) has the same bytes wherever the case lies. Diagnostics
+  on stderr keep the detailed message.
+- **Result file (AC-4).** The result is written through a stream; only a file the run has opened
+  (and so truncated) is removed after a failure. An existing `--out` that cannot be opened stays.
 - **Coverage (AC-22).** The adapter POM sets `coverage.line.minimum` 0.80 and
   `coverage.branch.minimum` 0.70.
 
