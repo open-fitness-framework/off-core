@@ -42,7 +42,7 @@ class ProtocolTest {
         .isEqualTo(
             "{\"classes\":[\"core-evaluator\",\"core-verifier\",\"core-validator\",\"core-issuer\"],"
                 + "\"extensions\":[],\"genericSupport\":\"case-declared\",\"name\":\"off-core\","
-                + "\"specVersion\":\"0.3-draft\",\"supportedDefinitions\":[{\"digest\":"
+                + "\"protocolVersion\":1,\"specVersion\":\"0.3-draft\",\"supportedDefinitions\":[{\"digest\":"
                 + "{\"algorithm\":\"sha-256\",\"value\":"
                 + "\"9e2efca934af8ac63cd33de17381b3641b0ef24031fb6eeb06e216d3099e282d\"},"
                 + "\"id\":\"https://defs.example.org/off/attribute-completeness/1.0\"}],"
