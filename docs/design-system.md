@@ -58,5 +58,5 @@ Follows the adapter protocol of the `off-conformance` briefing (§4.4); the case
   - `0` a result was written (also when the result is a rejection or an evaluation error);
   - `2` usage error or invalid case content (harness failure);
   - `3` internal error (harness failure).
-- `info` reports the off-core version, the specification version (`0.3-draft`), the conformance classes, the definitions supported with a plug-in, `genericSupport` and the supported extensions (none).
+- `info` reports the off-core version, the specification version (`0.3-draft`), the adapter protocol version it implements (`protocolVersion`, currently 1, see [off-conformance `docs/adapter-protocol.md`](https://github.com/open-fitness-framework/off-conformance/blob/main/docs/adapter-protocol.md)), the conformance classes, the definitions supported with a plug-in, `genericSupport` and the supported extensions (none).
 - Artifacts are resolved only through the case's artifact index (`artifacts.json`, local-directory resolver), never from the network.

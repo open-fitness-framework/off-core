@@ -12,10 +12,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.openfitnessframework.off.core.canon.Digests;
 import org.openfitnessframework.off.core.jose.SoftwareSigner;
+import org.openfitnessframework.off.core.json.JsonObject;
+import org.openfitnessframework.off.core.json.JsonString;
+import org.openfitnessframework.off.core.json.OffJson;
 import org.openfitnessframework.off.core.model.FitnessReport;
 import org.openfitnessframework.off.core.produce.ReportIssuer;
 
-/** {@code evaluate} (AC-9 – AC-11, AC-17, EC-3, EC-4). */
+/** {@code evaluate} (AC-9 – AC-11, AC-17, AC-23, EC-3, EC-4). */
 class EvaluateCommandTest {
 
   private static final String SAMPLE = "evaluate-appendix-a";
@@ -76,6 +79,45 @@ class EvaluateCommandTest {
 
     String decision = json(evaluate(builder.build()));
     assertThat(decision).contains("\"evaluationStatus\":\"error\"").contains("POLICY_UNAVAILABLE");
+  }
+
+  /** AC-23: the members of a decision that the off-conformance runner checks on every decision. */
+  private static void assertRunnerMembers(String decision, String requestRef) {
+    JsonObject object =
+        (JsonObject) OffJson.parse(decision.getBytes(StandardCharsets.UTF_8)).value();
+    assertThat(object.members().get("type")).isEqualTo(new JsonString("FitnessDecision"));
+    assertThat(object.members().get("specVersion")).isEqualTo(new JsonString("0.3-draft"));
+    assertThat(object.members().get("request"))
+        .isEqualTo(OffJson.parse(requestRef.getBytes(StandardCharsets.UTF_8)).value());
+  }
+
+  @Test
+  @DisplayName("AC-23: a completed decision has type, specVersion and the case's request")
+  void runnerMembersCompleted() {
+    Cases.Builder builder = appendixA();
+    String request = builder.addSample(SAMPLE, Cases.REQUEST_ID, "request.json");
+    builder.input("request", request);
+    builder.input("supportedDefinitions", definitions(builder));
+
+    String decision = json(evaluate(builder.build()));
+    assertThat(decision).contains("\"evaluationStatus\":\"completed\"");
+    assertRunnerMembers(decision, request);
+  }
+
+  @Test
+  @DisplayName("AC-23: an evaluation error has type, specVersion and the case's request")
+  void runnerMembersError() {
+    Cases.Builder builder = appendixA();
+    byte[] other = "{\"other\":true}".getBytes(StandardCharsets.UTF_8);
+    String request = builder.addSample(SAMPLE, Cases.REQUEST_ID, "request.json");
+    builder.input("request", request);
+    builder.input(
+        "authorizedTrustPolicies",
+        "[" + builder.add("https://city.example/policies/other.json", "other.json", other) + "]");
+
+    String decision = json(evaluate(builder.build()));
+    assertThat(decision).contains("\"evaluationStatus\":\"error\"");
+    assertRunnerMembers(decision, request);
   }
 
   @Test

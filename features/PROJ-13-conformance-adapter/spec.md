@@ -54,12 +54,13 @@
 ### Supported definitions and info
 - [ ] AC-17: Given `evaluate` with `supportedDefinitions`, then each listed definition is resolved from the index and supported "generic only" (PROJ-7), except definitions for which the adapter has a plug-in, which are supported with that plug-in; definitions not listed are unsupported.
 - [ ] AC-18: Given the adapter, then it contains exactly one plug-in in this feature: the §7.3 example definition (height completeness), with the behaviour of the PROJ-7 test plug-in (PROJ-7 AC-27); plug-ins live in the adapter module, not in `off-core`.
-- [ ] AC-19: Given `info`, then the result is `{"name": "off-core", "version": <version>, "specVersion": "0.3-draft", "classes": ["core-evaluator", "core-verifier", "core-validator", "core-issuer"], "supportedDefinitions": [<ArtifactRef of each plug-in definition>], "genericSupport": "case-declared", "extensions": []}`.
+- [ ] AC-19: Given `info`, then the result is `{"name": "off-core", "version": <version>, "specVersion": "0.3-draft", "protocolVersion": 1, "classes": ["core-evaluator", "core-verifier", "core-validator", "core-issuer"], "supportedDefinitions": [<ArtifactRef of each plug-in definition>], "genericSupport": "case-declared", "extensions": []}` (`protocolVersion` added 2026-12-02, #74).
 
 ### Conformance and quality
 - [ ] AC-20: Given sample case directories in the adapter's test resources – Appendix A end to end (evaluate → A.5 outcomes), one valid and one tampered JWS (verify), one valid and one invalid profile (validate), one sign case checked by Nimbus – then each produces the expected result file and exit code.
 - [ ] AC-21: Given the same case twice, on Java 21 and 25, with any locale and time zone, then the result files are byte-identical (except `sign`, whose signature differs but verifies).
 - [ ] AC-22: Given the adapter module, then its coverage reaches at least 80 % lines and 70 % branches (raised from 0 %), and all other gates pass.
+- [ ] AC-23: Given `evaluate`, then the decision has `type` `FitnessDecision`, `specVersion` `0.3-draft` and a `request` equal to the case's `inputs.request` (`id` and digest), for a completed evaluation and for an evaluation error alike; the off-conformance runner checks these three members on every decision (added 2026-12-02, #74).
 - [ ] AC-23: Given `docs/design-system.md` (CLI section) after the human's update, then the adapter follows it exactly; the factory does not change that document or any `spec.md`.
 
 ## Edge Cases
@@ -86,3 +87,4 @@
 - `verify` and `validate` report spec reason codes plus off-core detail codes with pointers (2026-11-28).
 - Invalid case content is a harness failure (exit 2); failures of artifacts pinned by a request are part of the evaluation (2026-11-28).
 - Definitions are supported "generic only" when the case lists them; plug-ins for specification examples live in the adapter module (only the §7.3 example; revised 2026-11-29: the guides need no plug-ins, see PROJ-12); `info` reports plug-in definitions and `genericSupport: case-declared` (2026-11-28).
+- Revision for #74: off-conformance published the adapter protocol as a versioned document ([`docs/adapter-protocol.md`](https://github.com/open-fitness-framework/off-conformance/blob/main/docs/adapter-protocol.md), version 1 = the reading of off-conformance#3 plus `protocolVersion` in `info`). The adapter declares `"protocolVersion": 1` (AC-19); nothing else in the protocol changes. AC-23 makes explicit what the runner checks on every decision. Done as a direct pull request instead of a factory run, because it is one member and one test (2026-12-02).
