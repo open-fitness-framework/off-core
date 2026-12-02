@@ -36,7 +36,20 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
-          cache: maven
+
+      # Instead of setup-java's `cache: maven`, which only accepts an exact key: a changed
+      # pom.xml (version bump, Dependabot) restores the previous cache through restore-keys,
+      # so only changed artifacts are downloaded and Maven Central's rate limit (HTTP 429)
+      # is rarely reached. The cache is saved only after a successful job.
+      - name: Maven repository and wrapper cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
 
       - name: Run all checks from .factory/setup.json
         run: .github/scripts/run-checks
