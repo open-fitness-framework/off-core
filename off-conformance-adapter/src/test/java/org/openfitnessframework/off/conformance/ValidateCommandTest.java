@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** {@code validate} for the seven object types (AC-14, EC-6). */
 class ValidateCommandTest {
@@ -44,22 +45,38 @@ class ValidateCommandTest {
     assertThat(run.text()).isEqualTo("{\"valid\":true}");
   }
 
-  @ParameterizedTest(name = "AC-14: {0} that is not JSON gives {1} (JSON_SYNTAX)")
-  @CsvSource({
-    "FitnessProfile, INVALID_PROFILE",
-    "AssertionDefinition, INVALID_PROFILE",
-    "TrustPolicy, POLICY_UNAVAILABLE",
-    "EvaluationRequest, INVALID_REQUEST",
-    "FitnessDecision, INVALID_VALUE",
-    "FitnessReport, INVALID_VALUE",
-    "FitnessReportCredential, INVALID_VALUE"
-  })
-  void contextCode(String type, String code) {
+  @ParameterizedTest(name = "AC-14: {0} that is not JSON gives INVALID_VALUE (JSON_SYNTAX, §4.1)")
+  @ValueSource(
+      strings = {
+        "FitnessProfile",
+        "AssertionDefinition",
+        "TrustPolicy",
+        "EvaluationRequest",
+        "FitnessDecision",
+        "FitnessReport",
+        "FitnessReportCredential"
+      })
+  void defectCode(String type) {
     Cases.Run run = validate(type, "{".getBytes(StandardCharsets.UTF_8));
     assertThat(run.exit()).isZero();
     assertThat(run.text())
         .startsWith(
-            "{\"errors\":[{\"code\":\"" + code + "\",\"detail\":\"JSON_SYNTAX\",\"pointer\":");
+            "{\"errors\":[{\"code\":\"INVALID_VALUE\",\"detail\":\"JSON_SYNTAX\",\"pointer\":");
+  }
+
+  @Test
+  @DisplayName("AC-14: a relative profile id gives INVALID_VALUE, never INVALID_PROFILE (§4.1)")
+  void profileDefectIsNotAnEvaluationCode() {
+    String profile =
+        new String(Cases.sampleFile("evaluate-appendix-a", "profile.json"), StandardCharsets.UTF_8)
+            .replace(
+                "\"id\": \"https://profiles.example.org/building-heights\"",
+                "\"id\": \"building-heights\"");
+    Cases.Run run = validate("FitnessProfile", profile.getBytes(StandardCharsets.UTF_8));
+    assertThat(run.text())
+        .contains("\"code\":\"INVALID_VALUE\"")
+        .contains("\"pointer\":\"/id\"")
+        .doesNotContain("INVALID_PROFILE");
   }
 
   @Test
