@@ -25,37 +25,38 @@ import org.openfitnessframework.off.core.model.TrustPolicy;
  * pointer, in the reader's order (AC-14).
  *
  * <p>{@code code} is the {@link org.openfitnessframework.off.core.ViolationCode#specReasonCode()
- * mapping}; a context-dependent code gets the code of the type: {@code EvaluationRequest} → {@code
- * INVALID_REQUEST}, {@code FitnessProfile} and {@code AssertionDefinition} → {@code
- * INVALID_PROFILE}, {@code TrustPolicy} → {@code POLICY_UNAVAILABLE}, all others → {@code
- * INVALID_VALUE}.
+ * mapping}; a violation without one (JSON syntax, encoding, duplicate member, URI, local id, spec
+ * version, …) is reported with {@code INVALID_VALUE}, whatever the type. OFF §4.1 (decided in
+ * off-specification#31): an object rejected under §4.1 or §4.2 is reported by its defect,
+ * INVALID_VALUE or INVALID_TIME; INVALID_REQUEST, INVALID_PROFILE and POLICY_UNAVAILABLE only name
+ * the input that makes an evaluation fail (§10.1), so {@code validate} never reports them.
  */
 final class ValidateCommand {
 
-  /** A reader and the reason code of context-dependent violations. */
-  private record Type(Function<byte[], Validation<?>> reader, String contextCode) {}
+  /** The code of a violation that has no spec reason code of its own (OFF §4.1). */
+  static final String DEFECT_CODE = "INVALID_VALUE";
 
-  private static final Map<String, Type> TYPES =
+  private static final Map<String, Function<byte[], Validation<?>>> TYPES =
       Map.of(
-          "FitnessProfile", new Type(FitnessProfile::read, "INVALID_PROFILE"),
-          "AssertionDefinition", new Type(AssertionDefinition::read, "INVALID_PROFILE"),
-          "TrustPolicy", new Type(TrustPolicy::read, "POLICY_UNAVAILABLE"),
-          "EvaluationRequest", new Type(EvaluationRequest::read, "INVALID_REQUEST"),
-          "FitnessDecision", new Type(FitnessDecision::read, "INVALID_VALUE"),
-          "FitnessReport", new Type(FitnessReport::read, "INVALID_VALUE"),
-          "FitnessReportCredential", new Type(FitnessReportCredential::read, "INVALID_VALUE"));
+          "FitnessProfile", FitnessProfile::read,
+          "AssertionDefinition", AssertionDefinition::read,
+          "TrustPolicy", TrustPolicy::read,
+          "EvaluationRequest", EvaluationRequest::read,
+          "FitnessDecision", FitnessDecision::read,
+          "FitnessReport", FitnessReport::read,
+          "FitnessReportCredential", FitnessReportCredential::read);
 
   private ValidateCommand() {}
 
   static JsonValue run(CaseDirectory caseDir) {
     String name = caseDir.string("type");
-    Type type = TYPES.get(name);
-    if (type == null) {
+    Function<byte[], Validation<?>> reader = TYPES.get(name);
+    if (reader == null) {
       throw new CaseException(
           CaseDirectory.pointer("type") + " is not a supported object type: " + name);
     }
     ArtifactRef ref = caseDir.ref("object");
-    Validation<?> read = type.reader().apply(caseDir.bytes(ref, CaseDirectory.pointer("object")));
+    Validation<?> read = reader.apply(caseDir.bytes(ref, CaseDirectory.pointer("object")));
     if (read.isValid()) {
       return Results.object("valid", JsonBoolean.TRUE);
     }
@@ -63,7 +64,7 @@ final class ValidateCommand {
     for (Violation v : read.violations()) {
       errors.add(
           Results.object(
-              "code", new JsonString(v.code().specReasonCode().orElse(type.contextCode())),
+              "code", new JsonString(v.code().specReasonCode().orElse(DEFECT_CODE)),
               "detail", new JsonString(v.code().name()),
               "pointer", new JsonString(v.pointer())));
     }
