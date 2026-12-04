@@ -60,6 +60,8 @@ Or with Maven: `mvn dependency:copy -Dartifact=org.open-fitness-framework:off-co
 
 The module `off-conformance-adapter` is the CLI that the [off-conformance](https://github.com/open-fitness-framework/off-conformance) suite runs (PROJ-13). Commands: `evaluate|verify|validate|sign --case <dir> --out <file>` and `info --out <file>`, each optionally with `--pretty`. The result is written only to `--out` (JCS JSON; `sign` writes the JWS); stdout stays empty. Exit codes: `0` result written, `2` usage error or invalid case content, `3` internal error. It implements version 1 of the off-conformance [adapter protocol](https://github.com/open-fitness-framework/off-conformance/blob/main/docs/adapter-protocol.md) and reports it as `protocolVersion` in `info`; details in [the design](features/PROJ-13-conformance-adapter/design.md).
 
+CI runs a pinned release of the off-conformance suite against the adapter on every pull request (`.github/workflows/conformance.yml`). To run it locally after `./mvnw -B package`: `.github/scripts/run-conformance --report-dir target/conformance-report` (needs `gh`, `uv` and `java`; the version and how to bump it are in `docs/operations.md`).
+
 To build it from source and run a sample case:
 
 ```sh

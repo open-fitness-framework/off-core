@@ -9,6 +9,7 @@
 | Environment | Where | Trigger | Data |
 |---|---|---|---|
 | test | GitHub runner (CI only), Java 21 and 25 | every PR, push to `main` | test fixtures in `src/test/resources` (spec examples, guides, generated test keys) |
+| conformance | GitHub runner (CI only), Java 21 | every PR, push to `main` | the pinned `off-conformance` release, downloaded from its GitHub Release and checked (section 8) |
 | staging | – (none) | – | – |
 | production | – (none). Releases go to **Maven Central** | release tag `v*` with approval on the GitHub environment `release` (PROJ-14) | – |
 
@@ -88,6 +89,7 @@ The GPG primary key is not a CI secret: it exists only in the offline copy (sect
 | Vulnerability handling | Dependabot alerts, GitHub private vulnerability reporting and security advisories (sections 5 and 10). `SECURITY.md` still missing (section 11) |
 | Data protection | off-core processes no personal data itself and never retrieves referenced evidence (briefing section 5) |
 | Availability target, retention, data location | None: no service, no data |
+| Conformance | Workflow `.github/workflows/conformance.yml` runs `.github/scripts/run-conformance` on every PR and push to `main`: it builds the runnable adapter JAR, downloads the pinned `off-conformance` release (`OFF_CONFORMANCE_VERSION` in the script, today `0.3.0.dev1`), checks the archive against the release's `SHA256SUMS` and its build provenance attestation (signed by off-conformance's `release.yml` for exactly that tag, on a GitHub-hosted runner) and runs every case. Any failed active case fails the check; disputed cases are reported but never fail it. The report (`summary.json`, `junit.xml`, text reports) is kept as the workflow artifact `conformance-report` for 14 days. Locally: `./mvnw -B package`, then `.github/scripts/run-conformance [--report-dir <dir>]` (needs `gh`, `uv`, `java`; on Windows the temporary directory must be a short path, because suite paths reach 171 characters) |
 | Spec tracking | off-core tracks `0.3-draft` (`OffCore.SPEC_VERSION`). Ambiguities go as issues to `open-fitness-framework/off-specification` and are linked in a code comment; a new draft is handled by the runbook in section 10 |
 
 ## 9. Deviations from the convention
@@ -124,6 +126,8 @@ The GPG primary key is not a CI secret: it exists only in the offline copy (sect
   - Until PROJ-13 brings the adapter's `info` command, the dry run only warns that `info` is missing; a real release fails at that check.
 - **Signing subkey leaked or expired:** revoke the subkey with the offline primary key (section 3), create a new signing subkey, publish the updated public key to `keys.openpgp.org` and `keyserver.ubuntu.com`, and replace `GPG_PRIVATE_KEY` (subkey-only export) and `GPG_PASSPHRASE` in the environment `release`.
 - **Bad release:** Maven Central artifacts cannot be deleted. Publish a fixed patch release and mark the bad version in the release notes and the README.
+- **Conformance red:** open the job summary (failed cases with their `FAIL` lines) or the artifact `conformance-report` (`cases/<id>/` holds the adapter's stdout, stderr and result for each failure). Reproduce locally with `.github/scripts/run-conformance`, fix off-core in a PR. If the case itself looks wrong, open an issue in `open-fitness-framework/off-conformance`; if the specification is ambiguous, in `open-fitness-framework/off-specification`.
+- **New off-conformance release:** in a PR, set `OFF_CONFORMANCE_VERSION` in `.github/scripts/run-conformance` to the new version (as on the [releases page](https://github.com/open-fitness-framework/off-conformance/releases)) and read its release notes (cases added, withdrawn or changed in status). The Conformance check of that PR shows whether off-core passes; fix any failure in the same or an earlier PR. Versions follow the specification: `0.3.0.devN` while it is `0.3-draft`, then `0.3.0` and `0.3.0.postN`.
 - **Vulnerability in a dependency:** merge the Dependabot PR (or upgrade by hand), then make a patch release.
 - **Vulnerability in off-core:** handle it through a GitHub security advisory (private fork), make a patch release, publish the advisory.
 - **Spec change (new draft):** open a tracking issue, write specs for the changes, update the `specVersion` constant and `info` output.
