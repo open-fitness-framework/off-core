@@ -48,7 +48,7 @@
 
 ### Step 4: time (§6.1, §6.2, §10.2)
 - [ ] AC-18: Given `evaluatedAt` before `validFrom`, then `NOT_YET_VALID`; given `evaluatedAt` equal to or after `validUntil`, then `EXPIRED`; `evaluatedAt` equal to `validFrom` is valid.
-- [ ] AC-19: Given `startedAt` after `endedAt`, `endedAt` after `issuedAt`, or `issuedAt` after `evaluatedAt`, then `INVALID_TIME`.
+- [ ] AC-19: Given `startedAt` after `endedAt`, `endedAt` after `issuedAt`, or `issuedAt` after `evaluatedAt`, then `INVALID_TIME`; the first two make the payload invalid already in AC-13 (PROJ-4 AC-26, revised 2026-12-04), so the report is not authenticated.
 - [ ] AC-20: Given a report failing several checks of steps 3 and 4, then all their reasons are recorded, ordered `SUBJECT_MISMATCH`, `SCOPE_MISMATCH`, `NOT_YET_VALID`/`EXPIRED`, `INVALID_TIME`; freshness is not checked in this feature.
 
 ### Step 5: duplicates and equivocation (§10.1, §10.2)
@@ -79,7 +79,7 @@
 - EC-6: Two variants with the same issuer and id that differ only in `validUntil` → not JCS-equal → both quarantined; the one whose `validUntil` has passed is also `EXPIRED`.
 - EC-7: `reportResources` with 10,000 entries → processed; 10,001 → `RESOURCE_LIMIT`.
 - EC-8: Report with `issuedAt` equal to `evaluatedAt` → valid.
-- EC-9: Report with `startedAt` absent → only `endedAt ≤ issuedAt ≤ evaluatedAt` is checked.
+- EC-9: Report with `startedAt` absent → only `endedAt ≤ issuedAt` (payload, AC-13) and `issuedAt ≤ evaluatedAt` are checked.
 - EC-10: Request `requiredExtensions` absent, profile and policy without extensions → union empty → consistent.
 
 ## Technical Requirements (optional)
@@ -98,3 +98,4 @@
 - `REPORT_UNAVAILABLE` for an unresolvable report, an exclusion, not an evaluation error; raised with the specification (2026-11-28).
 - Duplicates and equivocation among all authenticated reports, including those excluded later; primary chosen by `ArtifactRef` order, so the result does not depend on report order; `corrects` has no effect (2026-11-28).
 - Limits for the whole evaluation (10,000 reports, 256 MiB total) give an evaluation error, never a partial result; all limits come from one object passed in by the caller (2026-11-28).
+- Revision 2026-12-04 (off-specification#33): `startedAt ≤ endedAt ≤ issuedAt` is a rule of the report body; a report breaking it is excluded with `INVALID_TIME` during verification (AC-13) and not authenticated. Step 3 only checks `issuedAt ≤ evaluatedAt` (AC-19, EC-9). Done as a direct pull request.

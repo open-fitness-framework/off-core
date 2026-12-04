@@ -59,7 +59,7 @@
 - [ ] AC-23: Given the assessment, then `id`, `operator` are absolute URIs, `mode` is one of `earl:automatic`, `earl:manual`, `earl:semiAuto`, `earl:undisclosed`, `earl:unknownMode`, `method` is an `ArtifactRef`, `endedAt` a timestamp, `tools` an array, and optionally `startedAt` (timestamp) and `configuration` (`ArtifactRef`).
 - [ ] AC-24: Given `mode` `earl:automatic` or `earl:semiAuto`, when `tools` is empty, then `TOOL_REQUIRED` is reported at `/…/assessment/tools`; for the other modes an empty `tools` is accepted.
 - [ ] AC-25: Given a tool entry, then it has exactly `id` (absolute URI) and `version` (non-empty string, otherwise `INVALID_VALUE`).
-- [ ] AC-26: Given timestamps in the wrong order (`startedAt` after `endedAt`, `endedAt` after `issuedAt`), when the report is read, then no violation is reported (checked during evaluation).
+- [ ] AC-26: Given timestamps in the wrong order (`startedAt` after `endedAt`, `endedAt` after `issuedAt`), when the report body is read, then `VALIDITY_ORDER` (`INVALID_TIME`) at the later-checked field (`/assessment/startedAt` or `/assessment/endedAt`); `issuedAt` against `evaluatedAt` is checked during evaluation (revised 2026-12-04, off-specification#33).
 
 ### Records (§6.3)
 - [ ] AC-27: Given a record, then `id` is a local identifier, `kind` is `test` or `measurement`, `definition` an `ArtifactRef`, `parameters` a JSON object (may be empty), `evidence` an array of local identifiers, `limitations` an array of strings (may be empty), and optionally `assertedBy` (absolute URI) and `details` (JSON object).
@@ -119,3 +119,4 @@
 - Fields the spec leaves open: identifiers are absolute URIs, report `id`/`corrects` HTTPS without fragment, `issuer`/`href` HTTPS, `result.reason` only `EXECUTION_ERROR`/`INCONCLUSIVE` with `earl:cantTell`, `mediaType` syntax-checked only (2026-11-28).
 - Fine-grained off-core codes with a documented mapping; structural errors map to `INVALID_VALUE` provisionally until the spec names a code (2026-11-28).
 - Superseded in part by PROJ-16 (2026-11-28): the specification issues are decided; unknown members (off-specification#10), field formats, `result.reason`, `mediaType` and the `INVALID_VALUE` mapping (#11) are decided rules, and `requiredExtensions: []` is rejected with `EMPTY_ARRAY` (AC-34 superseded by PROJ-16 AC-1).
+- Revision 2026-12-04 (off-specification#33): `startedAt ≤ endedAt ≤ issuedAt` is a rule of the report body, so the reader reports `VALIDITY_ORDER` (AC-26); only `issuedAt ≤ evaluatedAt` stays an admission check (PROJ-9). Found by the off-conformance validator cases, done as a direct pull request.

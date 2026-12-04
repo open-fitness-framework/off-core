@@ -57,8 +57,9 @@ import org.openfitnessframework.off.core.trust.TrustPolicyKeyLookup;
  *   <li>subject and scope: {@code SUBJECT_MISMATCH}, {@code SCOPE_MISMATCH};
  *   <li>time: {@code NOT_YET_VALID} ({@code evaluatedAt} before {@code validFrom}), {@code EXPIRED}
  *       ({@code evaluatedAt} at or after {@code validUntil}), {@code INVALID_TIME} ({@code
- *       startedAt} after {@code endedAt}, {@code endedAt} after {@code issuedAt}, or {@code
- *       issuedAt} after {@code evaluatedAt}); steps 3 and 4 record all their reasons;
+ *       issuedAt} after {@code evaluatedAt}; {@code startedAt} after {@code endedAt} or {@code
+ *       endedAt} after {@code issuedAt} make the payload invalid in step 2, also {@code
+ *       INVALID_TIME}); steps 3 and 4 record all their reasons;
  *   <li>duplicates and equivocation among all authenticated reports: the same {@code ArtifactRef}
  *       or JCS-equal payloads with the same issuer and {@code id} count once (the primary sorts
  *       first by digest value, then {@code id}); different payloads with the same issuer and {@code

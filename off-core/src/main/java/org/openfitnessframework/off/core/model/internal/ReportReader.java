@@ -555,6 +555,13 @@ public final class ReportReader {
       }
     }
     Instant startedAt = timestamp(o, pointer, "startedAt");
+    if (startedAt != null && endedAt != null && startedAt.isAfter(endedAt)) {
+      // §6.2 (off-specification#33): a rule of the report body, not only of admission
+      add(
+          ViolationCode.VALIDITY_ORDER,
+          at(pointer, "startedAt"),
+          "startedAt must not be later than endedAt");
+    }
     ArtifactRef configuration = child(o, pointer, "configuration", ReportReader::readArtifactRef);
     return ok(start)
         ? new Assessment(
@@ -854,6 +861,13 @@ public final class ReportReader {
     Coverage coverage = child(o, pointer, "coverage", (r, n, p) -> r.readCoverage(n, p, declared));
     Instant issuedAt = timestamp(o, pointer, "issuedAt");
     Assessment assessment = child(o, pointer, "assessment", ReportReader::readAssessment);
+    if (issuedAt != null && assessment != null && assessment.endedAt().isAfter(issuedAt)) {
+      // §6.2 (off-specification#33): a rule of the report body, not only of admission
+      add(
+          ViolationCode.VALIDITY_ORDER,
+          at(at(pointer, "assessment"), "endedAt"),
+          "assessment.endedAt must not be later than issuedAt");
+    }
 
     // evidence first: records resolve their references against these IDs
     // without an evidence array, references cannot be resolved (the array is reported instead)

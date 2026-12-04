@@ -225,22 +225,15 @@ final class ReportSteps {
               ReportReasonCode.EXPIRED,
               "evaluatedAt " + evaluatedAt + " is not before validUntil " + validUntil));
     }
-    // §10.2: startedAt <= endedAt <= issuedAt <= evaluatedAt
-    List<String> order = new ArrayList<>();
-    Instant startedAt = body.assessment().startedAt();
-    Instant endedAt = body.assessment().endedAt();
+    // §6.2: issuedAt <= evaluatedAt is an admission rule; startedAt <= endedAt <= issuedAt is a
+    // rule
+    // of the report body, which the credential reader already checked (off-specification#33)
     Instant issuedAt = body.issuedAt();
-    if (startedAt != null && startedAt.isAfter(endedAt)) {
-      order.add("startedAt " + startedAt + " is after endedAt " + endedAt);
-    }
-    if (endedAt.isAfter(issuedAt)) {
-      order.add("endedAt " + endedAt + " is after issuedAt " + issuedAt);
-    }
     if (issuedAt.isAfter(evaluatedAt)) {
-      order.add("issuedAt " + issuedAt + " is after evaluatedAt " + evaluatedAt);
-    }
-    if (!order.isEmpty()) {
-      reasons.add(new ReportReason(ReportReasonCode.INVALID_TIME, String.join("; ", order)));
+      reasons.add(
+          new ReportReason(
+              ReportReasonCode.INVALID_TIME,
+              "issuedAt " + issuedAt + " is after evaluatedAt " + evaluatedAt));
     }
     return reasons;
   }

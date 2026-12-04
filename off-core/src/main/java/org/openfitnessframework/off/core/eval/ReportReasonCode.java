@@ -24,9 +24,8 @@ public enum ReportReasonCode {
   /** The credential is structurally invalid (§6.1–§6.4). */
   INVALID_VALUE("INVALID_VALUE"),
   /**
-   * A time field of the credential is malformed or out of order (§6.1, §10.2), or the times of an
-   * authenticated report are not in the order {@code startedAt} ≤ {@code endedAt} ≤ {@code
-   * issuedAt} ≤ {@code evaluatedAt}.
+   * A time field of the credential or its report body is malformed or out of order (§6.1, §6.2), or
+   * the {@code issuedAt} of an authenticated report is after {@code evaluatedAt} (§6.2, §10.2).
    */
   INVALID_TIME("INVALID_TIME"),
   /** The report declares an extension; off-core supports none (§2.2, §10.2). */
