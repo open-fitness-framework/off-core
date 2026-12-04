@@ -67,7 +67,7 @@
 
 ### Evaluation request (§9)
 - [ ] AC-27: Given a request, then `id` and `purpose` are absolute URIs, `subject` an asset binding and `scope` a scope object (PROJ-4), `profile` and `trustPolicy` `ArtifactRef`s, `evaluatedAt` a timestamp, and `reportResources` an array of `ArtifactRef`s (may be empty).
-- [ ] AC-28: Given the same `ArtifactRef` twice in `reportResources`, then it is accepted (duplicates are accounted for during evaluation, §11).
+- [ ] AC-28: Given the same `ArtifactRef` twice in `reportResources`, then it is accepted (duplicates are accounted for during evaluation, §11); given two entries with the same `id` and different digests, then `INVALID_VALUE` at the later entry (§9, revised 2026-12-04).
 - [ ] AC-29: Given `coverage` in a request, then `UNKNOWN_MEMBER` is reported (only reports carry coverage).
 
 ### Fitness decision (§11)
@@ -76,8 +76,8 @@
 - [ ] AC-32: Given an `errors` entry, then it has exactly `code` (reason code) and `message` (string).
 - [ ] AC-33: Given a requirement result, then it has exactly `id` (local identifier, unique within the decision), `outcome` (`PASS`, `FAIL`, `UNKNOWN`, `CONFLICT`), `reasons` (non-empty array of reason codes), `acceptedTrace` and `excludedTrace`.
 - [ ] AC-34: Given an `acceptedTrace` entry, then it has exactly `report` (HTTPS URI without fragment), `assertion` (local identifier) and `predicate` (`PASS` or `FAIL`); given an `excludedTrace` entry, then it has `report`, optionally `assertion`, and `reasons` (non-empty array of reason codes).
-- [ ] AC-35: Given a reason code anywhere in a decision, then it must match `[A-Z][A-Z0-9_]*`; otherwise `INVALID_REASON_CODE`. Codes are not checked against a list.
-- [ ] AC-36: Given a decision with a requirement result whose `outcome` contradicts its `reasons` or traces, or with `decidedAt` before the request's `evaluatedAt`, then no violation is reported here (evaluation semantics).
+- [ ] AC-35: Given a reason code anywhere in a decision, then it must be a core code of the closed list of §11 or an implementation code `X_…`, otherwise `INVALID_REASON_CODE` (an E2 or E4 code: `UNSUPPORTED_EXTENSION`); every `reasons` array, and the `errors` of a decision, contain at least one listed code, otherwise `INVALID_REASON_CODE` at the array (revised 2026-12-04).
+- [ ] AC-36: Given a requirement result whose `reasons` lack the code of its `outcome` (PREDICATE_SATISFIED, PREDICATE_VIOLATED, CONFLICTING_EVIDENCE, NO_ADMISSIBLE_EVIDENCE or UNSUPPORTED_DEFINITION) or contain the code of another outcome, then `INVALID_REASON_CODE` at `reasons`; an `outcome` that contradicts its traces, a `result` that contradicts the outcomes, or `decidedAt` before the request's `evaluatedAt` is not reported here (evaluation semantics; revised 2026-12-04).
 
 ### Extensions (§2.2, §4.5.1, §5.3.1, §5.4.1, §8.3, §9.1, §11)
 - [ ] AC-37: Given extension fields together with a declaration in the object's `requiredExtensions`, then only `UNSUPPORTED_EXTENSION` for the declaration is reported, and the fields are not validated further: profile `acceptance`/`advisory` (E3), `allowedCoverage` containing `sampled` (E1), `evidenceAccess` `retrievable` (E2); policy `allowedCoverage` `sampled` (E1), `evidenceAccess` `retrievable` (E2), `allowNoCredentialStatus`/`maxStatusAgeSeconds` (E4); request `scope.kind` `selection` (E1), `verificationResources` (E5).
@@ -103,7 +103,7 @@
 - EC-11: Request with `reportResources: []` → valid.
 - EC-12: Decision `evaluationStatus` `error`, `result` `null`, `requirementResults: []`, one error → valid.
 - EC-13: Decision without the `result` member → `MISSING_MEMBER`; `"result": null` with `completed` → `DECISION_FORM_MISMATCH`.
-- EC-14: Reason code `predicate_satisfied` or `` (empty) → `INVALID_REASON_CODE`; `MY_CUSTOM_CODE` → valid.
+- EC-14: Reason code `predicate_satisfied`, `` (empty) or `MY_CUSTOM_CODE` → `INVALID_REASON_CODE`; `X_MY_CODE` next to a listed code → valid; `X_MY_CODE` alone → `INVALID_REASON_CODE` (revised 2026-12-04).
 - EC-15: Profile `requiredExtensions: []` → `EMPTY_ARRAY` (unlike reports, where `[]` is accepted, §5.1 vs §4.1).
 
 ## Technical Requirements (optional)
@@ -128,3 +128,4 @@
 - Decisions: status consistency is checked here; reason codes are checked for syntax only, since §11 lists examples and extensions add codes; `advisory` and `statusChecks` are `UNSUPPORTED_EXTENSION` because decisions cannot declare extensions (2026-11-28).
 - Superseded in part by PROJ-16 (2026-11-28): the specification issues are decided; `requiredExtensions: []` is rejected with `EMPTY_ARRAY` in trust policies and requests too, `classification` is a free JSON object (§5.1) and decision extension members follow §11 (off-specification#10, #11).
 - Revision 2026-11-29 (factory finding in issue #59): the bounds of a definition's `range` are strings in the representation of `valueType`, as §7.1 says and every example of the specification writes (`"range": {"minimum": "0", "maximum": "1"}`), not typed value objects. AC-18 and EC-5 revised, IDs unchanged; the reader, writer and tests are adjusted in the PROJ-12 pull request (2026-11-29).
+- Revision 2026-12-04 (off-conformance validator cases, PROJ-14 there): reason codes are checked against the closed list of §11 (off-specification#26), with `X_` codes only next to a listed code and the outcome codes fitting the outcome (AC-35, AC-36, EC-14); `reportResources` entries with the same id must have the same digest (§9, off-specification#29; AC-28). E2 and E4 codes are `UNSUPPORTED_EXTENSION`, like `advisory` and `statusChecks`. Done as a direct pull request.

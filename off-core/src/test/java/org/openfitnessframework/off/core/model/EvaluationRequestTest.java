@@ -86,6 +86,20 @@ class EvaluationRequestTest {
   }
 
   @Test
+  @DisplayName("§9 (off-specification#29): reportResources with the same id need the same digest")
+  void reportResourceDigests() {
+    JsonValue ref = get(a4(), "/reportResources/0");
+    JsonValue twice = with(a4(), "/reportResources/1", ref);
+    assertRequest(twice);
+    JsonValue other =
+        with(
+            twice,
+            "/reportResources/1/digest/value",
+            "\"0000000000000000000000000000000000000000000000000000000000000000\"");
+    assertRequest(other, v(INVALID_VALUE, "/reportResources/1"));
+  }
+
+  @Test
   @DisplayName("§9 AC-5 AC-27: header and request members")
   void members() {
     assertRequest(with(a4(), "/type", "\"EvaluationRequests\""), v(INVALID_ENUM_VALUE, "/type"));

@@ -225,8 +225,14 @@ class FitnessDecisionTest {
         v(DUPLICATE_LOCAL_ID, "/requirementResults/1/id"));
     assertDecision(with(a5(), RR + "/id", "\"1\""), v(INVALID_LOCAL_ID, RR + "/id"));
     assertDecision(with(a5(), RR + "/outcome", "\"pass\""), v(INVALID_ENUM_VALUE, RR + "/outcome"));
-    for (String outcome : List.of("FAIL", "UNKNOWN", "CONFLICT")) {
-      assertDecision(with(a5(), RR + "/outcome", "\"" + outcome + "\""));
+    for (String[] pair :
+        List.of(
+            new String[] {"FAIL", "PREDICATE_VIOLATED"},
+            new String[] {"UNKNOWN", "NO_ADMISSIBLE_EVIDENCE"},
+            new String[] {"UNKNOWN", "UNSUPPORTED_DEFINITION"},
+            new String[] {"CONFLICT", "CONFLICTING_EVIDENCE"})) {
+      JsonValue d = with(a5(), RR + "/outcome", "\"" + pair[0] + "\"");
+      assertDecision(with(d, RR + "/reasons", "[\"" + pair[1] + "\"]"));
     }
     assertDecision(with(a5(), RR + "/reasons", "[]"), v(EMPTY_ARRAY, RR + "/reasons"));
     assertDecision(
@@ -279,18 +285,55 @@ class FitnessDecisionTest {
   }
 
   @Test
-  @DisplayName("§11 AC-35 EC-14: reason codes are checked for syntax only, not against a list")
-  void customReasonCode() {
-    assertDecision(with(a5(), RR + "/reasons/0", "\"MY_CUSTOM_CODE\""));
-    assertDecision(with(a5(), RR + "/reasons", "[\"A\", \"B9_\"]"));
+  @DisplayName(
+      "§11 AC-35 EC-14 (off-specification#26): reason codes come from the closed list; X_ codes"
+          + " only in addition")
+  void closedReasonCodes() {
+    assertDecision(
+        with(a5(), RR + "/reasons/0", "\"MY_CUSTOM_CODE\""),
+        v(INVALID_REASON_CODE, RR + "/reasons/0"));
+    assertDecision(with(a5(), RR + "/reasons", "[\"PREDICATE_SATISFIED\", \"X_MY_CODE\"]"));
+    assertDecision(
+        with(a5(), RR + "/reasons", "[\"X_MY_CODE\"]"), v(INVALID_REASON_CODE, RR + "/reasons"));
+    assertDecision(
+        with(a5(), RR + "/reasons/0", "\"x_my_code\""), v(INVALID_REASON_CODE, RR + "/reasons/0"));
+    assertDecision(
+        with(a5(), RR + "/reasons", "[\"PREDICATE_SATISFIED\", \"REVOKED\"]"),
+        v(UNSUPPORTED_EXTENSION, RR + "/reasons/1"));
+    assertDecision(
+        with(error(), "/errors/0/code", "\"X_POLICY\""), v(INVALID_REASON_CODE, "/errors"));
+    assertDecision(
+        with(error(), "/errors/0/code", "\"BAD_PROFILE\""),
+        v(INVALID_REASON_CODE, "/errors/0/code"));
     assertDecision(with(a5(), RR + "/reasons/0", "7"), v(WRONG_JSON_TYPE, RR + "/reasons/0"));
+    String ex = RR + "/excludedTrace/0";
+    assertDecision(
+        with(with(a5(), ex, EXCLUDED), ex + "/reasons", "[\"X_MY_CODE\"]"),
+        v(INVALID_REASON_CODE, ex + "/reasons"));
   }
 
   @Test
-  @DisplayName("§11 AC-36: outcome semantics and decidedAt against evaluatedAt are not checked")
+  @DisplayName("§11 (off-specification#26): the reasons explain the outcome, and no other outcome")
+  void reasonsFitOutcome() {
+    assertDecision(
+        with(a5(), RR + "/reasons", "[\"PREDICATE_VIOLATED\"]"),
+        v(INVALID_REASON_CODE, RR + "/reasons"));
+    assertDecision(
+        with(a5(), RR + "/reasons", "[\"PREDICATE_SATISFIED\", \"PREDICATE_VIOLATED\"]"),
+        v(INVALID_REASON_CODE, RR + "/reasons"));
+    assertDecision(with(a5(), RR + "/reasons", "[\"PREDICATE_SATISFIED\", \"INVALID_VALUE\"]"));
+    JsonValue unknown = with(a5(), RR + "/outcome", "\"UNKNOWN\"");
+    assertDecision(
+        with(unknown, RR + "/reasons", "[\"NO_ADMISSIBLE_EVIDENCE\", \"UNSUPPORTED_DEFINITION\"]"));
+  }
+
+  @Test
+  @DisplayName(
+      "§11 AC-36: outcomes against traces and result, decidedAt against evaluatedAt are not"
+          + " checked")
   void semanticsNotChecked() {
     JsonValue d = with(a5(), RR + "/outcome", "\"FAIL\"");
-    d = with(d, RR + "/reasons", "[\"PREDICATE_SATISFIED\"]");
+    d = with(d, RR + "/reasons", "[\"PREDICATE_VIOLATED\"]");
     d = with(d, RR + "/acceptedTrace", "[]");
     d = with(d, "/decidedAt", "\"1970-01-01T00:00:00Z\"");
     d = with(d, "/result", "\"NOT_ASSESSABLE\"");
