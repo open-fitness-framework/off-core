@@ -158,8 +158,10 @@ public enum ViolationCode {
    */
   UNDECLARED_EXTENSION("INVALID_VALUE"),
   /**
-   * {@code validUntil} is not later than {@code validFrom} (§6.1). Maps to {@code INVALID_TIME} per
-   * §6.3 (decided in off-specification#11).
+   * {@code validUntil} is not later than {@code validFrom} (§6.1), or in a report body {@code
+   * startedAt} is later than {@code endedAt} or {@code endedAt} later than {@code issuedAt} (§6.2,
+   * decided in off-specification#33). Maps to {@code INVALID_TIME} per §6.3 (decided in
+   * off-specification#11).
    */
   VALIDITY_ORDER("INVALID_TIME"),
   /**

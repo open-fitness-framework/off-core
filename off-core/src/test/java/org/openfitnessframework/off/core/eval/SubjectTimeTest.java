@@ -32,6 +32,18 @@ class SubjectTimeTest {
     assertThat(((InventoryEntry.Excluded) entry).authenticated()).isPresent();
   }
 
+  /**
+   * §6.2, §6.3: a body whose times are out of order is invalid; the report is not authenticated.
+   */
+  private static void assertInvalidBody(InventoryEntry entry, String field) {
+    assertThat(entry).isInstanceOf(InventoryEntry.Excluded.class);
+    assertThat(reasons(entry)).containsExactly("INVALID_TIME");
+    assertThat(((InventoryEntry.Excluded) entry).authenticated()).isEmpty();
+    assertThat(((InventoryEntry.Excluded) entry).reasons().getFirst().message())
+        .contains("VALIDITY_ORDER")
+        .contains(field);
+  }
+
   @ParameterizedTest(name = "{0}")
   @CsvSource({
     "assetId, '\"https://data.city.example/other\"'",
@@ -106,11 +118,11 @@ class SubjectTimeTest {
   }
 
   @Test
-  @DisplayName("§10.2 AC-19: startedAt after endedAt → INVALID_TIME")
+  @DisplayName("§6.2 (off-specification#33): startedAt after endedAt → invalid body, INVALID_TIME")
   void startedAfterEnded() {
     JsonValue payload =
         a2With("/credentialSubject/offReport/assessment/startedAt", "\"2026-11-02T09:59:00Z\"");
-    assertExcluded(at("2026-11-28T12:00:00Z", payload).only(), "INVALID_TIME");
+    assertInvalidBody(at("2026-11-28T12:00:00Z", payload).only(), "startedAt");
   }
 
   @Test
@@ -122,11 +134,13 @@ class SubjectTimeTest {
   }
 
   @Test
-  @DisplayName("§10.2 AC-19 / EC-9: endedAt after issuedAt → INVALID_TIME; startedAt absent")
+  @DisplayName(
+      "§6.2 (off-specification#33) EC-9: endedAt after issuedAt → invalid body, INVALID_TIME;"
+          + " startedAt absent")
   void endedAfterIssued() {
     JsonValue payload =
         a2With("/credentialSubject/offReport/assessment/endedAt", "\"2026-11-02T10:00:01Z\"");
-    assertExcluded(at("2026-11-28T12:00:00Z", payload).only(), "INVALID_TIME");
+    assertInvalidBody(at("2026-11-28T12:00:00Z", payload).only(), "endedAt");
   }
 
   @Test
@@ -146,7 +160,9 @@ class SubjectTimeTest {
   }
 
   @Test
-  @DisplayName("§10.2 AC-19: several broken time orders give one INVALID_TIME naming each of them")
+  @DisplayName(
+      "§6.2 (off-specification#33): a body with several broken time orders is invalid before"
+          + " steps 3 and 4, with one INVALID_TIME")
   void severalTimeOrders() {
     JsonValue payload =
         with(
@@ -158,12 +174,7 @@ class SubjectTimeTest {
                 "\"2026-11-29T00:00:00Z\""),
             "/credentialSubject/offReport/issuedAt",
             "\"2026-11-28T13:00:00Z\"");
-    InventoryEntry entry = at("2026-11-28T12:00:00Z", payload).only();
-    assertExcluded(entry, "INVALID_TIME");
-    assertThat(((InventoryEntry.Excluded) entry).reasons().getFirst().message())
-        .contains("startedAt")
-        .contains("endedAt 2026-11-29T00:00:00Z is after issuedAt")
-        .contains("issuedAt 2026-11-28T13:00:00Z is after evaluatedAt");
+    assertInvalidBody(at("2026-11-28T12:00:00Z", payload).only(), "startedAt");
   }
 
   @Test

@@ -168,6 +168,10 @@ final class TrustFixtures {
     assessment = put(assessment, "method", json(method));
     assessment = put(assessment, "endedAt", json("\"" + endedAt + "\""));
     body = put(body, "assessment", assessment);
+    if (Instant.parse(endedAt).isAfter(a2().offReport().issuedAt())) {
+      // §6.2 (off-specification#33): endedAt <= issuedAt is a rule of the report body
+      body = put(body, "issuedAt", json("\"" + endedAt + "\""));
+    }
     subject = put(subject, "offReport", body);
     root = put(root, "credentialSubject", subject);
     root = put(root, "issuer", json("\"" + issuer + "\""));

@@ -119,11 +119,17 @@ class FitnessReportTest {
   }
 
   @Test
-  @DisplayName("§6.2 AC-26: wrong time order of startedAt, endedAt and issuedAt is not reported")
-  void timeOrderNotChecked() {
-    JsonValue body = with(a2Body(), "/assessment/startedAt", "\"2026-11-03T00:00:00Z\"");
-    body = with(body, "/assessment/endedAt", "\"2026-11-02T12:00:00Z\"");
-    assertBody(body);
+  @DisplayName(
+      "§6.2 AC-26 (off-specification#33): startedAt ≤ endedAt ≤ issuedAt is a rule of the body")
+  void timeOrder() {
+    assertBody(
+        with(a2Body(), "/assessment/startedAt", "\"2026-11-03T00:00:00Z\""),
+        v(VALIDITY_ORDER, "/assessment/startedAt"));
+    assertBody(
+        with(a2Body(), "/assessment/endedAt", "\"2026-11-02T10:00:01Z\""),
+        v(VALIDITY_ORDER, "/assessment/endedAt"));
+    JsonValue equal = with(a2Body(), "/assessment/endedAt", "\"2026-11-02T10:00:00Z\"");
+    assertBody(with(equal, "/assessment/startedAt", "\"2026-11-02T10:00:00Z\""));
   }
 
   @Test
