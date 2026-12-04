@@ -222,6 +222,35 @@ class EvaluateCommandTest {
   }
 
   @Test
+  @DisplayName("AC-11: an invalid request with a valid evaluatedAt is decided at that instant")
+  void invalidRequestKeepsEvaluatedAt() {
+    Cases.Builder builder = appendixA();
+    byte[] request =
+        "{\"type\":\"EvaluationRequest\",\"evaluatedAt\":\"2026-11-28T12:00:00Z\"}"
+            .getBytes(StandardCharsets.UTF_8);
+    builder.input("request", builder.add(Cases.REQUEST_ID, "request.json", request));
+
+    assertThat(json(evaluate(builder.build())))
+        .contains("\"decidedAt\":\"2026-11-28T12:00:00Z\"")
+        .contains("\"evaluationStatus\":\"error\"")
+        .contains("INVALID_REQUEST");
+  }
+
+  @Test
+  @DisplayName("AC-11: an invalid request with an invalid evaluatedAt is decided at 1970-01-01")
+  void invalidRequestWithInvalidEvaluatedAt() {
+    Cases.Builder builder = appendixA();
+    byte[] request =
+        "{\"type\":\"EvaluationRequest\",\"evaluatedAt\":\"2026-11-28T12:00:00.5Z\"}"
+            .getBytes(StandardCharsets.UTF_8);
+    builder.input("request", builder.add(Cases.REQUEST_ID, "request.json", request));
+
+    assertThat(json(evaluate(builder.build())))
+        .contains("\"decidedAt\":\"1970-01-01T00:00:00Z\"")
+        .contains("INVALID_REQUEST");
+  }
+
+  @Test
   @DisplayName("EC-4: a request pinning a profile missing from the index gives INVALID_PROFILE")
   void profileMissing() {
     Cases.Builder builder = new Cases.Builder(tmp.resolve("case"));
