@@ -14,7 +14,8 @@ import org.openfitnessframework.off.core.model.internal.ReportReader;
 /**
  * The result of one requirement in a fitness decision (OFF 0.3 §11).
  *
- * <p>Whether the outcome fits the reasons and traces is evaluation semantics and not checked.
+ * <p>The reasons must contain the code of the outcome and no code of another outcome (§11); whether
+ * the outcome fits the traces is evaluation semantics and not checked.
  *
  * <p>Violation codes of {@link #read} and {@link Builder#build}: {@code WRONG_JSON_TYPE}, {@code
  * MISSING_MEMBER}, {@code UNKNOWN_MEMBER}, {@code INVALID_LOCAL_ID}, {@code INVALID_ENUM_VALUE},

@@ -203,8 +203,10 @@ public enum ViolationCode {
    */
   DECISION_FORM_MISMATCH("INVALID_VALUE"),
   /**
-   * A reason code in a decision does not match {@code [A-Z][A-Z0-9_]*} (§11). Maps to {@code
-   * INVALID_VALUE} per §6.3 (decided in off-specification#11).
+   * A reason code in a decision is neither in the closed list of §11 nor an implementation code
+   * {@code X_…}, a {@code reasons} array or the {@code errors} have only implementation codes, or a
+   * requirement result's reasons do not explain its outcome (§11, decided in off-specification#26).
+   * Maps to {@code INVALID_VALUE} per §6.3 (decided in off-specification#11).
    */
   INVALID_REASON_CODE("INVALID_VALUE"),
   /**
