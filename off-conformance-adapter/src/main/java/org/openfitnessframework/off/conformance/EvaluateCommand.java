@@ -10,10 +10,14 @@ import org.openfitnessframework.off.core.definition.DefinitionEntry;
 import org.openfitnessframework.off.core.definition.SupportedDefinitions;
 import org.openfitnessframework.off.core.eval.EvaluationLimits;
 import org.openfitnessframework.off.core.eval.Evaluator;
+import org.openfitnessframework.off.core.json.JsonObject;
 import org.openfitnessframework.off.core.json.JsonPointer;
+import org.openfitnessframework.off.core.json.JsonString;
 import org.openfitnessframework.off.core.json.JsonValue;
+import org.openfitnessframework.off.core.json.OffJson;
 import org.openfitnessframework.off.core.model.ArtifactRef;
 import org.openfitnessframework.off.core.model.EvaluationRequest;
+import org.openfitnessframework.off.core.value.Timestamps;
 
 /**
  * {@code evaluate} (class core-evaluator): runs the PROJ-10 {@link Evaluator} with a deterministic
@@ -27,7 +31,10 @@ final class EvaluateCommand {
   /** Prefix of the decision {@code id}, followed by the SHA-256 hex of the request bytes. */
   static final String DECISION_ID_PREFIX = "urn:off-core:decision:";
 
-  /** {@code decidedAt} when the request cannot be read, so its {@code evaluatedAt} is unknown. */
+  /**
+   * {@code decidedAt} when the request bytes have no valid {@code evaluatedAt}, so the evaluation
+   * instant is unknown.
+   */
   static final Instant UNKNOWN_EVALUATED_AT = Instant.EPOCH;
 
   /**
@@ -45,7 +52,7 @@ final class EvaluateCommand {
     ArtifactRef requestRef = caseDir.ref("request");
     byte[] bytes = caseDir.bytes(requestRef, CaseDirectory.pointer("request"));
     EvaluationRequest request = readable(bytes);
-    Instant decidedAt = request == null ? UNKNOWN_EVALUATED_AT : request.evaluatedAt();
+    Instant decidedAt = request == null ? evaluatedAt(bytes) : request.evaluatedAt();
 
     List<ArtifactRef> authorized = caseDir.refs("authorizedTrustPolicies");
     if (authorized == null) {
@@ -78,6 +85,27 @@ final class EvaluateCommand {
     }
     Validation<EvaluationRequest> read = EvaluationRequest.read(bytes, LIMITS.documentLimits());
     return read.isValid() ? read.value() : null;
+  }
+
+  /**
+   * The {@code evaluatedAt} of a request that does not read as a valid request: taken when the
+   * bytes are a JSON object whose {@code evaluatedAt} is a valid timestamp, so that {@code
+   * decidedAt} does not precede it (OFF §11); otherwise {@link #UNKNOWN_EVALUATED_AT}.
+   */
+  private static Instant evaluatedAt(byte[] bytes) {
+    if (bytes.length > LIMITS.documentLimits().maxDocumentBytes()) {
+      return UNKNOWN_EVALUATED_AT;
+    }
+    Validation<JsonValue> json = OffJson.parse(bytes, LIMITS.documentLimits());
+    if (json.isValid()
+        && json.value() instanceof JsonObject object
+        && object.members().get("evaluatedAt") instanceof JsonString value) {
+      Validation<Instant> instant = Timestamps.parse(value.value(), "/evaluatedAt");
+      if (instant.isValid()) {
+        return instant.value();
+      }
+    }
+    return UNKNOWN_EVALUATED_AT;
   }
 
   /** AC-17: listed definitions are "generic only", except the one with the adapter's plug-in. */

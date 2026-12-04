@@ -83,8 +83,9 @@ exactly one file (`--out`).
 - **evaluate (AC-9 – AC-11, AC-17, EC-3).**
   - The request input is resolved by the adapter first (missing / mismatched → 2, approved
     assumption: AC-3 before AC-11). If the bytes read as a valid `EvaluationRequest` (same reader
-    and limits as the `Evaluator`), `decidedAt` = its `evaluatedAt`; otherwise `decidedAt` =
-    `1970-01-01T00:00:00Z` (placeholder) and the `Evaluator` returns its error decision.
+    and limits as the `Evaluator`), `decidedAt` = its `evaluatedAt`; otherwise `decidedAt` = the
+    `evaluatedAt` of the bytes when they are a JSON object with a valid timestamp there, else
+    `1970-01-01T00:00:00Z` (placeholder), and the `Evaluator` returns its error decision.
   - `id` = `urn:off-core:decision:` + SHA-256 hex of the request bytes; `evaluator` =
     `{"id":"urn:off-core:conformance-adapter","version":<AdapterVersion>}`.
   - Authorized policies: `authorizedTrustPolicies` (each resolved as input; `[]` → 2), else the
