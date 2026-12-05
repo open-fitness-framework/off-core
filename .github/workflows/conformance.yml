@@ -6,9 +6,20 @@ name: Conformance
 
 on:
   pull_request:
+    # Skipped when a change touches only documentation (every changed file matches). This
+    # workflow is not a required check, so a workflow-level filter is safe here.
+    paths-ignore:
+      - "docs/**"
+      - "features/**"
+      - "*.md"
   push:
     branches:
       - main
+    # Same filter for pushes to main.
+    paths-ignore:
+      - "docs/**"
+      - "features/**"
+      - "*.md"
 
 permissions: {}
 

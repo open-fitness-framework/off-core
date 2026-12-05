@@ -13,6 +13,11 @@
 | staging | – (none) | – | – |
 | production | – (none). Releases go to **Maven Central** | release tag `v*` with approval on the GitHub environment `release` (PROJ-14) | – |
 
+**Documentation-only changes** (every changed file is in `docs/**`, `features/**` or a `*.md` file in the repository root) skip the expensive work, decided 2026-12-05:
+- `ci.yml` still starts both `Checks (Java …)` jobs, because they are required status checks; a workflow-level path filter would leave them pending and block the merge. Their first step (`.github/scripts/docs-only`) compares the change with the PR's base or the previous commit on `main`; for a documentation-only change, Java setup, cache, all checks and the JaCoCo upload are skipped and the jobs report success after a few seconds. Anything else in the diff, or a case the script cannot decide (new branch, missing base), runs everything.
+- `conformance.yml` is not a required check and is skipped with a workflow-level `paths-ignore` for the same patterns.
+- Safe because no build step or test reads these files: the `README.md` a test reads lies in `src/test/resources/keys/`, and the release-script tests use temporary copies of `CHANGELOG.md`. `release.yml` (tags) is not filtered.
+
 Server provisioning: none. The domain `open-fitness-framework.org` is used for off-core only to verify the Maven Central namespace `org.open-fitness-framework` (DNS TXT record). Pointing it at a server is a matter for the components (OFE, OFC, OVA), not for off-core.
 
 ## 2. Orchestration tier
