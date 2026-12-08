@@ -22,7 +22,7 @@ Next free ID: PROJ-18
 | PROJ-14 | Release to Maven Central | Product | Deployed | [PROJ-14-release-maven-central](PROJ-14-release-maven-central/) |
 | PROJ-15 | Profiles, assertion definitions, trust policies, requests, decisions (model, validation, round trip) | Product | Deployed | [PROJ-15-profiles-policies-requests-decisions](PROJ-15-profiles-policies-requests-decisions/) |
 | PROJ-16 | Follow-up to the specification decisions (`requiredExtensions: []`, decided rules in docs) | Product | Done | [PROJ-16-spec-decisions-follow-up](PROJ-16-spec-decisions-follow-up/) |
-| PROJ-17 | Release on the shared release component (factory-pipelines v0.4.0) | Platform | Planned | [PROJ-17-shared-release-component](PROJ-17-shared-release-component/) |
+| PROJ-17 | Release on the shared release component (factory-pipelines v0.4.0) | Platform | In Review | [PROJ-17-shared-release-component](PROJ-17-shared-release-component/) |
 
 **Build order:**
 ```
