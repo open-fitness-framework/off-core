@@ -83,18 +83,23 @@ gpg --keyserver hkps://keys.openpgp.org --auto-key-retrieve --verify "off-core-$
 
 The signature is made by the CI signing subkey of the off-core release key; `gpg` shows the primary key's fingerprint as the signer.
 
-**Checksums:** each GitHub Release has a `SHA256SUMS` file covering all release JARs (main, sources, javadoc and the runnable adapter JAR):
+**Checksums:** each GitHub Release has a `SHA256SUMS` file covering the files attached to it (the runnable adapter JAR `off-conformance-adapter-$VERSION-all.jar`). JARs from Maven Central are verified with their GPG signature (above) and their build provenance (below); Central also serves `.sha1` and `.md5` files next to each of them.
 
 ```sh
-gh release download "v$VERSION" --repo open-fitness-framework/off-core --pattern SHA256SUMS
-sha256sum --check --ignore-missing SHA256SUMS
+gh release download "v$VERSION" --repo open-fitness-framework/off-core --pattern "off-conformance-adapter-*" --pattern SHA256SUMS
+sha256sum --check SHA256SUMS
 ```
 
-**Build provenance:** every release JAR has a GitHub artifact attestation. It proves that the file was built by the release workflow of this repository from the tagged commit:
+Up to 0.1.0, `SHA256SUMS` also listed the main, sources and javadoc JARs.
+
+**Build provenance:** every JAR on Maven Central and the runnable adapter JAR have a GitHub artifact attestation. It proves that the file was built from this repository's tagged commit by its release workflow. Since 0.1.1 that workflow runs the shared release component of [factory-pipelines](https://github.com/thorsten-reitz/factory-pipelines), which signs the attestation, so name it as the signer:
 
 ```sh
-gh attestation verify "off-core-$VERSION.jar" --repo open-fitness-framework/off-core
+gh attestation verify "off-core-$VERSION.jar" --repo open-fitness-framework/off-core \
+  --signer-repo thorsten-reitz/factory-pipelines
 ```
+
+For 0.1.0, leave out `--signer-repo`: it was attested by this repository's own workflow.
 
 ## Releasing
 

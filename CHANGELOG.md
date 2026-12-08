@@ -8,6 +8,16 @@ While the OFF specification is a draft, versions stay at `0.x`.
 
 ## [Unreleased]
 
+### Changed
+- Releases run on the shared release component of factory-pipelines (v0.4.0). Maven Central
+  receives the same modules, files, signatures and SBOMs as before; the bundle is now signed after
+  the approval from exactly the files the checks built, after a preflight of the secrets and the
+  signing key. A tag `vX.Y.Z-rc.N` is a publish rehearsal: Central only validates the bundle.
+- The GitHub Release's `SHA256SUMS` covers the files attached to it (the runnable adapter JAR);
+  JARs from Maven Central are verified with their GPG signature and build provenance attestation.
+  Attestations are signed by the release component: verify them with
+  `gh attestation verify <jar> --repo open-fitness-framework/off-core --signer-repo thorsten-reitz/factory-pipelines`.
+
 ## [0.1.0] - 2026-11-29
 
 The first release: the OFF core of specification `0.3-draft`, without extensions. Objects that
