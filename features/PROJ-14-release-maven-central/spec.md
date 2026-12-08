@@ -54,7 +54,7 @@ The factory builds and tests everything in dry-run mode; only the real release n
 - [ ] AC-14: Given the workflow triggered manually with `dry-run: true` and a version, or the same steps run locally with the component's `release.py`, then all steps of AC-1 to AC-3, AC-5 and AC-8 that do not need a tag run, signing uses a GPG key generated for the run (never committed, never the release key), and no secret of the `release` environment is accessed and nothing is uploaded. _(changed by PROJ-17)_
 - [ ] AC-15: Given a dry run, then the assembled bundle is checked locally against the Central rules (every artifact with `.asc`, `.md5`, `.sha1`; POM metadata of AC-3; sources and javadoc present; SBOM present) and kept as a workflow artifact for 14 days, together with the deposited unsigned artifacts and the GitHub Release files. _(changed by PROJ-17)_
 - [ ] AC-16: Given a pull request that changes the release workflow, its configuration `.factory/release.json`, its scripts or POM packaging, then CI runs the dry run. _(changed by PROJ-17)_
-- [ ] AC-17: Given the release workflow, then third-party actions are pinned to commit SHAs (factory-pipelines, the maintainer's own, is called by its release tag), `actionlint` passes (PROJ-2 `workflows` check), and secrets are read only in the component's publish stage, which is bound to the `release` environment; `release.yml` passes them with `secrets: inherit`. _(changed by PROJ-17)_
+- [ ] AC-17: Given the release workflow, then third-party actions are pinned to commit SHAs (factory-pipelines, the maintainer's own, is called by its release tag), `actionlint` passes (PROJ-2 `workflows` check), and secrets are read only in the component's publish stage, which is bound to the `release` environment; `release.yml` passes them by name, never with `secrets: inherit`, which passes nothing to a reusable workflow of another owner. _(changed by PROJ-17)_
 
 ### Documentation
 - [ ] AC-18: Given `CHANGELOG.md`, then it exists with a section for `0.1.0` (the OFF core of `0.3-draft`, no extensions) and an "Unreleased" section, in Keep a Changelog form.
@@ -70,7 +70,7 @@ The factory builds and tests everything in dry-run mode; only the real release n
 - EC-6: The signing key in `GPG_PRIVATE_KEY` is not a subkey → the preflight logs a warning naming the key's fingerprint; the runbook says only the signing subkey belongs in CI. _(changed by PROJ-17)_
 
 ## Technical Requirements (optional)
-- Follows `docs/stack.md` and `docs/operations.md`. Since PROJ-17 `.github/workflows/release.yml` calls the release component `java-release.yml` of factory-pipelines, configured in `.factory/release.json`; the adapter `info` check `scripts/release/check-adapter-info` stays project code. Before, the workflow was project-owned, like `ci.yml`. _(changed by PROJ-17)_
+- Follows `docs/stack.md` and `docs/operations.md`. Since PROJ-17 `.github/workflows/release.yml` calls the two stages of the release component of factory-pipelines (`java-release-build.yml`, `java-release-publish.yml`), configured in `.factory/release.json`; the adapter `info` check `scripts/release/check-adapter-info` stays project code. Before, the workflow was project-owned, like `ci.yml`. _(changed by PROJ-17)_
 - No secret values in the repository; only the secret names of `docs/operations.md` section 6.
 
 ## Open Questions
