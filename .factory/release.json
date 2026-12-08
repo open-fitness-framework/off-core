@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/thorsten-reitz/factory-pipelines/v0.4.0/schema/release.schema.json",
+  "name": "off-core",
+  "java": ["21", "25"],
+  "checks": ["scripts/release/check-adapter-info \"$VERSION\""],
+  "central": {
+    "namespace": "org.open-fitness-framework",
+    "modules": [
+      { "artifactId": "off-parent", "packaging": "pom" },
+      { "artifactId": "off-core" },
+      { "artifactId": "off-conformance-adapter", "classifiers": ["all"] }
+    ],
+    "stage": "./mvnw -B -ntp -Prelease -DskipTests -DskipITs -Djacoco.skip=true deploy dependency:list -DincludeScope=runtime -DoutputFile=target/runtime-dependencies.txt -DappendOutput=false -DaltDeploymentRepository=release-staging::file://$STAGING"
+  },
+  "jar": {
+    "path": "off-conformance-adapter/target/off-conformance-adapter-{version}-all.jar",
+    "asset": "off-conformance-adapter-{version}-all.jar"
+  },
+  "snapshot": { "message": "chore(PROJ-14): prepare the next development version {next}" }
+}

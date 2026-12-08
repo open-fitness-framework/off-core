@@ -92,11 +92,9 @@
     <templating-maven-plugin.version>3.2.0</templating-maven-plugin.version>
     <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
 
-    <!-- Release (PROJ-14): profile "release" -->
+    <!-- Release (PROJ-14, PROJ-17): profile "release" -->
     <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
-    <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
     <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
-    <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
   </properties>
 
   <dependencyManagement>
@@ -388,9 +386,11 @@
 
   <profiles>
     <!--
-      Release (PROJ-14): sources and javadoc JARs, CycloneDX SBOMs, GPG signatures and the
-      Central Portal bundle. Used by scripts/release/build-bundle. The GPG key is whatever the
-      job's GPG home holds (a throwaway key in a dry run, the CI signing subkey in a release).
+      Release (PROJ-14, PROJ-17): sources and javadoc JARs (with META-INF/LICENSE) and CycloneDX
+      SBOMs. The release component of factory-pipelines (.github/workflows/release.yml) runs
+      "deploy" with this profile into a file repository, checks the files and, after approval,
+      signs exactly those files and uploads them to the Central Portal. No signing and no upload
+      plugin here.
     -->
     <profile>
       <id>release</id>
@@ -484,43 +484,6 @@
                 <phase>package</phase>
               </execution>
             </executions>
-          </plugin>
-          <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-gpg-plugin</artifactId>
-            <version>${maven-gpg-plugin.version}</version>
-            <configuration>
-              <!-- passphrase only from MAVEN_GPG_PASSPHRASE, never from the command line or settings -->
-              <bestPractices>true</bestPractices>
-              <gpgArguments>
-                <arg>--pinentry-mode</arg>
-                <arg>loopback</arg>
-              </gpgArguments>
-            </configuration>
-            <executions>
-              <execution>
-                <id>sign-artifacts</id>
-                <goals>
-                  <goal>sign</goal>
-                </goals>
-                <phase>verify</phase>
-              </execution>
-            </executions>
-          </plugin>
-          <plugin>
-            <!--
-              Checksums and one Central Portal bundle (target/central-publishing/central-bundle.zip).
-              The plugin never uploads: scripts/release/upload-bundle uploads exactly the bundle
-              that scripts/release/check-bundle has checked.
-            -->
-            <groupId>org.sonatype.central</groupId>
-            <artifactId>central-publishing-maven-plugin</artifactId>
-            <version>${central-publishing-maven-plugin.version}</version>
-            <extensions>true</extensions>
-            <configuration>
-              <checksums>required</checksums>
-              <skipUpload>true</skipUpload>
-            </configuration>
           </plugin>
         </plugins>
       </build>
