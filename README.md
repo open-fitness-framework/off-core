@@ -20,7 +20,7 @@ off-core contains no network code and no domain-specific checks. The first versi
 
 ## Using off-core
 
-off-core is published on Maven Central (Java 21 or newer). Replace `0.1.0` with the [latest version](https://central.sonatype.com/artifact/org.open-fitness-framework/off-core).
+off-core is published on Maven Central (Java 21 or newer). Replace `0.2.0` with the [latest version](https://central.sonatype.com/artifact/org.open-fitness-framework/off-core).
 
 Maven:
 
@@ -28,20 +28,20 @@ Maven:
 <dependency>
   <groupId>org.open-fitness-framework</groupId>
   <artifactId>off-core</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
 </dependency>
 ```
 
 Gradle (Kotlin DSL):
 
 ```kotlin
-implementation("org.open-fitness-framework:off-core:0.1.0")
+implementation("org.open-fitness-framework:off-core:0.2.0")
 ```
 
 Gradle (Groovy DSL):
 
 ```groovy
-implementation 'org.open-fitness-framework:off-core:0.1.0'
+implementation 'org.open-fitness-framework:off-core:0.2.0'
 ```
 
 Every release comes with sources and javadoc JARs, GPG signatures and a CycloneDX SBOM (classifier `cyclonedx`).
@@ -51,7 +51,7 @@ Every release comes with sources and javadoc JARs, GPG signatures and a CycloneD
 The adapter is published as a runnable JAR with all dependencies (classifier `all`), on Maven Central and on the [GitHub Release](https://github.com/open-fitness-framework/off-core/releases) of each version:
 
 ```sh
-VERSION=0.1.0
+VERSION=0.2.0
 curl -fLO "https://repo.maven.apache.org/maven2/org/open-fitness-framework/off-conformance-adapter/$VERSION/off-conformance-adapter-$VERSION-all.jar"
 java -jar "off-conformance-adapter-$VERSION-all.jar" info --out info.json
 ```
@@ -92,7 +92,7 @@ sha256sum --check SHA256SUMS
 
 Up to 0.1.0, `SHA256SUMS` also listed the main, sources and javadoc JARs.
 
-**Build provenance:** every JAR on Maven Central and the runnable adapter JAR have a GitHub artifact attestation. It proves that the file was built from this repository's tagged commit by its release workflow. Since 0.1.1 that workflow runs the shared release component of [factory-pipelines](https://github.com/thorsten-reitz/factory-pipelines), which signs the attestation, so name it as the signer:
+**Build provenance:** every JAR on Maven Central and the runnable adapter JAR have a GitHub artifact attestation. It proves that the file was built from this repository's tagged commit by its release workflow. Since 0.2.0 that workflow runs the shared release component of [factory-pipelines](https://github.com/thorsten-reitz/factory-pipelines), which signs the attestation, so name it as the signer:
 
 ```sh
 gh attestation verify "off-core-$VERSION.jar" --repo open-fitness-framework/off-core \

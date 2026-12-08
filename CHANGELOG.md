@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 While the OFF specification is a draft, versions stay at `0.x`.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-08
 
 Validation follows more of the specification's decided rules, so some objects that 0.1.0 accepted
 are now rejected or reported with another code (see "Fixed").
