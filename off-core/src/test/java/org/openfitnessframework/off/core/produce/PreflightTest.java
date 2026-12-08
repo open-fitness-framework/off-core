@@ -167,7 +167,9 @@ class PreflightTest {
     assertThat(a.id()).isEqualTo(Preflight.DECISION_ID_PREFIX + a.request().digest().value());
     assertThat(a.decidedAt()).isEqualTo(EVALUATED_AT);
     assertThat(a.evaluator().id()).isEqualTo("urn:off-core:preflight");
-    assertThat(a.evaluator().version()).matches("\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?");
+    // A release X.Y.Z, a development version X.Y.Z-SNAPSHOT, or a release rehearsal X.Y.Z-rc.N
+    // (PROJ-17): the build filters the project version in, whichever it is
+    assertThat(a.evaluator().version()).matches("\\d+\\.\\d+\\.\\d+(-SNAPSHOT|-rc\\.\\d+)?");
     assertThat(a.evaluator()).isEqualTo(Preflight.EVALUATOR);
     assertThat(Jcs.write(a).value()).isEqualTo(Jcs.write(b).value());
   }
