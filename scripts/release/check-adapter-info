@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Checks the conformance adapter's info command before a release (PROJ-14 AC-4, PROJ-17 AC-7).
+
+    scripts/release/check-adapter-info <version>
+
+Runs "java -jar off-conformance-adapter/target/off-conformance-adapter-<version>-all.jar
+info --out <temporary file>" from the repository root. Passes only if the command exits 0,
+writes nothing to stdout and the file holds a JSON object whose "version" is <version>.
+
+The release component runs it as an own check (.factory/release.json, "checks") on every JDK,
+in dry runs, rehearsals and releases alike. Its generic probe of the runnable JAR reads stdout,
+but the adapter writes its result only to the --out file, hence this script.
+
+Messages and GitHub annotations go to stderr only; stdout stays empty. Standard library only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+TIMEOUT_SECONDS = 120
+
+
+def annotate(level: str, message: str) -> None:
+    """A line for the log and, inside GitHub Actions, an annotation; both on stderr."""
+    print(f"{level.upper()}: {message}", file=sys.stderr)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        escaped = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::{level}::{escaped}", file=sys.stderr)
+
+
+def java() -> str:
+    """The java of JAVA_HOME (set by setup-java for the job's JDK), else the one on PATH."""
+    home = os.environ.get("JAVA_HOME")
+    if home:
+        for name in ("java", "java.exe"):
+            candidate = Path(home) / "bin" / name
+            if candidate.is_file():
+                return str(candidate)
+    return shutil.which("java") or "java"
+
+
+def problems(version: str) -> list[str]:
+    jar = ROOT / "off-conformance-adapter" / "target" / f"off-conformance-adapter-{version}-all.jar"
+    shown = jar.relative_to(ROOT).as_posix()
+    if not jar.is_file():
+        return [f"{shown}: missing; build it first (./mvnw -B verify)"]
+    with tempfile.TemporaryDirectory(prefix="adapter-info-") as work:
+        out = Path(work) / "info.json"
+        command = [java(), "-jar", str(jar), "info", "--out", str(out)]
+        try:
+            run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=TIMEOUT_SECONDS)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return [f"{shown}: 'info --out' did not run: {error}"]
+        found: list[str] = []
+        if run.returncode != 0:
+            found.append(f"{shown}: 'info --out' exited {run.returncode}: {run.stderr.strip()[-300:]}")
+            return found
+        if run.stdout:
+            found.append(f"{shown}: 'info' wrote to stdout ({run.stdout.strip()[:80]!r}); its result belongs in --out only")
+        try:
+            info = json.loads(out.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            found.append(f"{shown}: 'info' did not write a JSON result: {error}")
+            return found
+        reported = info.get("version") if isinstance(info, dict) else None
+        if reported != version:
+            found.append(f"{shown}: 'info' reports version {reported!r}, expected {version}")
+        elif not found:
+            print(f"{shown}: info reports version {version}", file=sys.stderr)
+        return found
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("version", help="the version being released, e.g. 0.1.1 or 0.1.1-rc.1")
+    args = parser.parse_args()
+    if not args.version.strip():
+        parser.error("the version is empty")
+    found = problems(args.version)
+    for problem in found:
+        annotate("error", problem)
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
