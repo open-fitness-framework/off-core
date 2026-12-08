@@ -8,6 +8,13 @@ While the OFF specification is a draft, versions stay at `0.x`.
 
 ## [Unreleased]
 
+Validation follows more of the specification's decided rules, so some objects that 0.1.0 accepted
+are now rejected or reported with another code (see "Fixed").
+
+### Added
+- The conformance adapter's `info` result declares `protocolVersion` 1, the version of the
+  off-conformance adapter protocol it implements.
+
 ### Changed
 - Releases run on the shared release component of factory-pipelines (v0.4.0). Maven Central
   receives the same modules, files, signatures and SBOMs as before; the bundle is now signed after
@@ -17,6 +24,23 @@ While the OFF specification is a draft, versions stay at `0.x`.
   JARs from Maven Central are verified with their GPG signature and build provenance attestation.
   Attestations are signed by the release component: verify them with
   `gh attestation verify <jar> --repo open-fitness-framework/off-core --signer-repo thorsten-reitz/factory-pipelines`.
+
+### Fixed
+- Fitness decisions: reason codes are checked against the closed list of §11
+  (off-specification#26). Every code is a listed code or an implementation code `X_…`; each
+  `reasons` array and the `errors` contain at least one listed code; the reasons of a requirement
+  result contain the code of its outcome and no code of another outcome. Extension codes of E2 and
+  E4 are rejected with `UNSUPPORTED_EXTENSION`, like the extensions themselves.
+- Evaluation requests: entries of `reportResources` with the same id must have the same digest
+  (§9, off-specification#29); a second digest for an id is `INVALID_VALUE`.
+- Fitness reports: `startedAt` after `endedAt`, or `endedAt` after `issuedAt`, makes the report
+  body invalid (`INVALID_TIME`, off-specification#33). Before, only the evaluation's admission step
+  checked this order; it now checks only that `issuedAt` is not after `evaluatedAt`.
+- Conformance adapter, `validate`: a violation without a reason code of its own (JSON syntax,
+  duplicate member, URI, …) is reported as `INVALID_VALUE` for every object type, instead of
+  `INVALID_REQUEST`, `INVALID_PROFILE` or `POLICY_UNAVAILABLE` by type (off-specification#31).
+- Conformance adapter, `evaluate`: for a request that is invalid but has a valid `evaluatedAt`,
+  the decision's `decidedAt` is that `evaluatedAt`, so it never precedes it (§11).
 
 ## [0.1.0] - 2026-11-29
 
