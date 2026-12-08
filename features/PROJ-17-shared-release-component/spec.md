@@ -1,6 +1,6 @@
 # PROJ-17: Release on the Shared Release Component
 
-**Status:** In Review
+**Status:** Done
 **Created:** 2026-12-08
 
 ## Dependencies
