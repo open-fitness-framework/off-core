@@ -284,10 +284,19 @@ public final class TrustPolicies {
     return reasons.isEmpty() ? TrustCheck.passed() : new TrustCheck(reasons);
   }
 
+  @SuppressWarnings("ReferenceEquality") // identity first on purpose, then value equality
   private static void requireRecordOf(FitnessReportCredential credential, AssertionRecord record) {
     Objects.requireNonNull(credential, "credential");
     Objects.requireNonNull(record, "record");
-    if (!credential.offReport().assertions().contains(record)) {
+    List<AssertionRecord> records = credential.offReport().assertions();
+    // the evaluator passes the credential's own record: an identity scan avoids comparing records
+    // deeply, which made the check quadratic for reports with many records (PROJ-18)
+    for (AssertionRecord r : records) {
+      if (r == record) {
+        return;
+      }
+    }
+    if (!records.contains(record)) {
       throw new IllegalArgumentException(
           "record " + record.id() + " is not a record of report " + credential.id());
     }

@@ -104,8 +104,7 @@ class DeduplicationTest {
     for (InventoryEntry entry : inventory) {
       assertThat(entry).isInstanceOf(InventoryEntry.Quarantined.class);
       assertThat(reasons(entry)).containsExactly("REPORT_ID_EQUIVOCATION");
-      assertThat(((InventoryEntry.Quarantined) entry).report().credential().id())
-          .isEqualTo(REPORT_ID);
+      assertThat(((InventoryEntry.Quarantined) entry).report().id()).isEqualTo(REPORT_ID);
     }
     assertThat(((InventoryEntry.Quarantined) inventory.get(0)).reasons().getFirst().message())
         .contains(A)

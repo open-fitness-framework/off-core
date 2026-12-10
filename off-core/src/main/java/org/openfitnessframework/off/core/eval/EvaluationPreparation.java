@@ -1,9 +1,12 @@
 package org.openfitnessframework.off.core.eval;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.OffException;
 import org.openfitnessframework.off.core.Validation;
 import org.openfitnessframework.off.core.definition.SupportedDefinitions;
@@ -115,7 +118,7 @@ public final class EvaluationPreparation {
     if (!parsed.isValid()) {
       return new EvaluationError(InputStep.requestErrors(parsed.violations()));
     }
-    return run(parsed.value(), resolver, authorized, definitions, limits);
+    return run(parsed.value(), resolver, authorized, definitions, limits, false).result();
   }
 
   /**
@@ -138,7 +141,7 @@ public final class EvaluationPreparation {
       EvaluationLimits limits) {
     Objects.requireNonNull(request, "request");
     Set<ArtifactRef> authorized = checkArguments(resolver, authorizedPolicies, definitions, limits);
-    return run(request, resolver, authorized, definitions, limits);
+    return run(request, resolver, authorized, definitions, limits, false).result();
   }
 
   private static Set<ArtifactRef> checkArguments(
@@ -156,22 +159,47 @@ public final class EvaluationPreparation {
     return authorized;
   }
 
-  private static PreparationResult run(
+  /**
+   * The result of steps 1–5 and, for the evaluator, the findings of steps 6 and 7 per report.
+   *
+   * @param result the evaluation error or the prepared evaluation
+   * @param steps the matching and admission rules, or {@code null} if not collected or not prepared
+   * @param findings the findings of every authenticated report, by its {@code ArtifactRef}
+   */
+  record Run(
+      PreparationResult result,
+      @Nullable RecordSteps steps,
+      Map<ArtifactRef, RecordSteps.Findings> findings) {
+
+    static Run of(PreparationResult result) {
+      return new Run(result, null, Map.of());
+    }
+  }
+
+  /**
+   * Steps 1–5 on a request model; if collecting, also steps 6 and 7 per report right after it is
+   * verified, so that no parsed report stays reachable (PROJ-18).
+   *
+   * @param collect whether to collect the findings of steps 6 and 7 (the evaluator)
+   */
+  static Run run(
       EvaluationRequest request,
       ArtifactResolver resolver,
       Set<ArtifactRef> authorized,
       SupportedDefinitions definitions,
-      EvaluationLimits limits) {
+      EvaluationLimits limits,
+      boolean collect) {
     int reports = request.reportResources().size();
     if (reports > limits.maxReportResources()) {
-      return new EvaluationError(
-          List.of(
-              new DecisionError(
-                  InputStep.RESOURCE_LIMIT,
-                  "request: RESOURCE_LIMIT at \"/reportResources\": "
-                      + reports
-                      + " reportResources, more than the limit of "
-                      + limits.maxReportResources())));
+      return Run.of(
+          new EvaluationError(
+              List.of(
+                  new DecisionError(
+                      InputStep.RESOURCE_LIMIT,
+                      "request: RESOURCE_LIMIT at \"/reportResources\": "
+                          + reports
+                          + " reportResources, more than the limit of "
+                          + limits.maxReportResources()))));
     }
     VerifiedResolution resolution =
         VerifiedResolution.of(resolver).withMaxBytes(limits.maxArtifactBytes());
@@ -180,19 +208,29 @@ public final class EvaluationPreparation {
     InputStep step = new InputStep(request, authorized, definitions, limits, resolution, budget);
     InputStep.Inputs inputs = step.run();
     if (budget.isExceeded()) {
-      return totalLimit(budget);
+      return Run.of(totalLimit(budget));
     }
     if (inputs == null) {
-      return new EvaluationError(step.errors());
+      return Run.of(new EvaluationError(step.errors()));
     }
 
     TrustPolicyKeyLookup lookup = TrustPolicies.keyLookup(inputs.policy());
+    RecordSteps steps =
+        collect
+            ? new RecordSteps(
+                inputs.profile().profile(), inputs.policy(), definitions, request.evaluatedAt())
+            : null;
+    Map<ArtifactRef, RecordSteps.Findings> findings = new HashMap<>();
     List<InventoryEntry> inventory =
-        ReportSteps.inventory(request, lookup, resolution, limits.documentLimits(), budget);
+        ReportSteps.inventory(
+            request, lookup, resolution, limits.documentLimits(), budget, steps, findings);
     if (inventory == null) {
-      return totalLimit(budget);
+      return Run.of(totalLimit(budget));
     }
-    return new PreparedEvaluation(request, inputs.profile(), inputs.policy(), inventory);
+    return new Run(
+        new PreparedEvaluation(request, inputs.profile(), inputs.policy(), inventory),
+        steps,
+        findings);
   }
 
   /** §10.1: resource-limit termination is an evaluation error, never a partial result (AC-27). */
