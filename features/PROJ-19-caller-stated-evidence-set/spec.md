@@ -16,7 +16,7 @@ Source: the OFF Evaluator's request building through OFC discovery (off-evaluato
 - **Statement**: the evidence-set statement a caller passes with an evaluation: one line of text that says how the request's `reportResources` were gathered. off-core does not interpret it.
 - **Valid statement**: a string that is not empty, has at least one character without the Unicode property White_Space, and contains no line terminator (U+000A, U+000D, U+0085, U+2028, U+2029), no other control character (Unicode general category Cc, e.g. U+0000, U+0009) and no lone surrogate.
 - **Combined call**: PROJ-18's call on `Evaluator` that returns the decision and the inventory of one run.
-- **Without a statement**: `Evaluator.evaluate(requestRef, decisionId, decidedAt)` as in 0.2.0, or the combined call without a statement. How a call passes or omits the statement (overload, parameter, type) is the factory's choice.
+- **Without a statement**: `Evaluator.evaluate(requestRef, decisionId, decidedAt)` as in 0.2.0, or the combined call without a statement. How a call passes the statement (overload, added call, type) is the factory's choice, within AC-10: the existing calls keep their signatures, so a call without a statement is the existing call.
 
 ## User Stories
 - As a developer of the OVA I want to pass a line that describes my catalogue search with the evaluation, so that the decision states the evidence set that was actually searched and never says "no discovery was performed" for a request built from discovery.
@@ -53,7 +53,7 @@ Source: the OFF Evaluator's request building through OFC discovery (off-evaluato
 
 ### Unchanged behaviour
 - [ ] AC-9: Given a call without a statement, then every decision is byte-identical (JCS) to the decision of off-core 0.2.0 (and, for the combined call, to PROJ-18). The tests of PROJ-10, PROJ-11, PROJ-12, PROJ-13 and PROJ-18 pass without a change to any expected decision, and the pinned `off-conformance` run (`.github/workflows/conformance.yml`) passes. The pull request's Conformance workflow checks the pinned run; the factory does not set it up or run it locally.
-- [ ] AC-10: Given `Evaluator.evaluate(ArtifactRef, String, Instant)`, `Evaluator.SUBMITTED_ONLY` and `Evaluator.NO_REVOCATION`, then their signatures, values and behaviour are unchanged; the other argument checks of the calls (`decisionId`, `decidedAt`, `decidedAt` before `evaluatedAt`, resolver I/O error) throw as before, with or without a statement.
+- [ ] AC-10: Given `Evaluator.evaluate(ArtifactRef, String, Instant)`, PROJ-18's combined call as it is on `main` when this feature is built, `Evaluator.SUBMITTED_ONLY` and `Evaluator.NO_REVOCATION`, then their signatures, values and behaviour are unchanged, and so are the result type of the combined call and its members; the statement comes through an overload or an added call, never through a changed signature; the other argument checks of the calls (`decisionId`, `decidedAt`, `decidedAt` before `evaluatedAt`, resolver I/O error) throw as before, with or without a statement.
 - [ ] AC-11: Given `Preflight.check` and the conformance adapter's `evaluate` command, then they offer no statement, and their decisions start with "Submitted-only evidence set; no discovery was performed." as in 0.2.0.
 
 ### Documentation and gates
@@ -97,6 +97,8 @@ Source: the OFF Evaluator's request building through OFC discovery (off-evaluato
 - **`Preflight.check` and the conformance adapter stay unchanged** (2026-12-10): a producer checks the reports it hands in itself, and the adapter runs submitted cases, so "submitted-only" is true for both.
   - Rejected: a statement for `Preflight.check`, because there is no caller for it and it would change one more public API.
 - **Built after PROJ-18** (2026-12-10): both features change `Evaluator`; built in this order, PROJ-19 adds the statement to an existing combined call and the two pull requests do not overlap.
+- **The combined call keeps its signature** (2026-12-10): PROJ-20 is built at the same time as this feature and calls PROJ-18's combined call in its measurement code. With the signature unchanged, both pull requests compile in either merge order.
+  - Rejected: an added parameter on the combined call, because the pull request merged second would no longer compile.
   - Rejected: building them independently, because PROJ-18's spec would need an amendment if PROJ-19 came first.
 - **The factory leaves the pinned conformance run to the pull request's workflow** (2026-12-10): as in PROJ-18; it needs a download of the suite, a token and uv, and the workflow runs it on every pull request.
 - **No change of the OFF specification** (2026-12-10): §11 names "a submitted-only evidence set" as an example of a material bound and prescribes no wording; a discovered evidence set stated in free text fits it.
