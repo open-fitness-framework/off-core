@@ -1,0 +1,127 @@
+# Memory measurement (PROJ-20): started by hand. Measures the smallest heap at which one
+# evaluation of 250 to 256 MiB completes, per set, for a target version of off-core, on Java 21
+# with a highest heap of 4,096 MiB and 3 timed runs. One job per set, so the sets run in
+# parallel; the last job writes one combined table to the job summary.
+#
+# The full before-and-after tables come from two runs: target "v0.2.0" and target "current" on
+# main (docs/operations.md, "Memory measurement"). Not part of CI or ./mvnw -B verify.
+name: Memory measurement
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Target version: "current" (the ref this workflow runs on) or a git tag such as v0.2.0'
+        required: true
+        default: current
+        type: string
+      sets:
+        description: "Sets, comma-separated (L100,L10,M100,M10,EXCLUDED,QUARANTINED,DUPLICATES); empty: all seven"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  inputs:
+    name: Check the inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sets: ${{ steps.sets.outputs.json }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check target and sets
+        id: sets
+        env:
+          TARGET: ${{ inputs.target }}
+          SETS: ${{ inputs.sets }}
+        run: |
+          .github/scripts/measure-memory --check --target "$TARGET" --sets "$SETS"
+          echo "json=$(.github/scripts/measure-memory --list-json --sets "$SETS")" >>"$GITHUB_OUTPUT"
+
+  measure:
+    name: Measure ${{ matrix.set }}
+    needs: inputs
+    runs-on: ubuntu-latest
+    # up to about 10 evaluations plus 3 timed runs, each stopped after 10 minutes at the latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        set: ${{ fromJSON(needs.inputs.outputs.sets) }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Maven repository and wrapper cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
+
+      - name: Measure
+        env:
+          TARGET: ${{ inputs.target }}
+          SET: ${{ matrix.set }}
+        run: |
+          mkdir -p rows
+          .github/scripts/measure-memory --target "$TARGET" --sets "$SET" \
+            --max-heap 4096 --runs 3 --out "rows/$SET.md"
+
+      - name: Upload the row
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: memory-row-${{ matrix.set }}
+          path: rows/
+          if-no-files-found: warn
+          retention-days: 30
+
+  summary:
+    name: Combined table
+    needs: [inputs, measure]
+    if: ${{ !cancelled() && needs.inputs.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the rows
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: memory-row-*
+          merge-multiple: true
+          path: rows
+
+      - name: Write the combined table
+        env:
+          MEASURE_RESULT: ${{ needs.measure.result }}
+        run: |
+          .github/scripts/measure-memory --combine rows >>"$GITHUB_STEP_SUMMARY"
+          if [ "$MEASURE_RESULT" != success ]; then
+            echo "At least one set failed the run (see its job and the notes under the table)." >>"$GITHUB_STEP_SUMMARY"
+          fi

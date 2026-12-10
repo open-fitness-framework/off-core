@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# Memory measurement run (PROJ-20): the smallest heap at which one evaluation of 250 to 256 MiB
+# completes, per set, for a target version of off-core. Prints one Markdown table.
+#
+#   .github/scripts/measure-memory [--target current|<tag>] [--sets L100,M10,...]
+#                                  [--max-heap <MiB>] [--runs <n>] [--out <file>]
+#   .github/scripts/measure-memory --check  [same inputs]   only check the inputs
+#   .github/scripts/measure-memory --list-json [--sets ...] the chosen sets as a JSON array
+#   .github/scripts/measure-memory --combine <dir>          join the tables in <dir>/*.md
+#
+# --target   current (default): the checked-out sources; or a git tag such as v0.2.0, built
+#            in a temporary worktree. A version without the combined call of PROJ-18 is
+#            measured through Evaluator.evaluate.
+# --sets     comma-separated, default all seven: L100,L10,M100,M10,EXCLUDED,QUARANTINED,DUPLICATES
+# --max-heap the highest heap in MiB, a multiple of 32 from 608 to 4096 (default 4096)
+# --runs     the number of timed runs at the highest heap (default 3)
+#
+# Exit code: 0 passed, 1 the run failed (PROJ-20 AC-2, AC-3), 2 wrong inputs or a target that
+# cannot be built. Needs a JDK 21+, git, and free memory for a JVM with the highest heap plus
+# about 1 GB. Details: docs/operations.md ("Memory measurement").
+set -euo pipefail
+
+ALL_SETS=(L100 L10 M100 M10 EXCLUDED QUARANTINED DUPLICATES)
+MAIN_CLASS=org.openfitnessframework.off.core.memory.MemoryMeasurement
+SKIP=(-DskipTests -DskipITs -Dspotless.check.skip=true -Dspotless.apply.skip=true
+  -Dmaven.javadoc.skip=true -Djacoco.skip=true)
+
+die() {
+  echo "measure-memory: $*" >&2
+  exit 2
+}
+
+target=current sets="" max_heap=4096 runs=3 out="" mode=measure combine_dir=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --target) target=${2-}; shift 2 || die "missing value for --target" ;;
+    --sets) sets=${2-}; shift 2 || die "missing value for --sets" ;;
+    --max-heap) max_heap=${2-}; shift 2 || die "missing value for --max-heap" ;;
+    --runs) runs=${2-}; shift 2 || die "missing value for --runs" ;;
+    --out) out=${2-}; shift 2 || die "missing value for --out" ;;
+    --check) mode=check; shift ;;
+    --list-json) mode=list; shift ;;
+    --combine) mode=combine; combine_dir=${2-}; shift 2 || die "missing value for --combine" ;;
+    -h | --help) sed -n '2,23p' "$0"; exit 0 ;;
+    *) die "unknown argument $1" ;;
+  esac
+done
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+# --combine: one table from the tables of several runs (one per set): the header of the first,
+# then the rows and notes of all, rows in the order of ALL_SETS.
+if [ "$mode" = combine ]; then
+  shopt -s nullglob
+  files=("$combine_dir"/*.md)
+  [ ${#files[@]} -gt 0 ] || { echo "No results: no set produced a row."; exit 0; }
+  sed -n '1,/^|-----|/p' "${files[0]}"
+  for set in "${ALL_SETS[@]}"; do
+    grep -h "^| $set |" "${files[@]}" || true
+  done
+  echo
+  grep -h '^- ' "${files[@]}" || true
+  exit 0
+fi
+
+# Inputs (EC-3: fail before anything is built or evaluated, naming the input)
+problems=()
+chosen=()
+if [ -z "${sets// /}" ]; then
+  chosen=("${ALL_SETS[@]}")
+else
+  IFS=',' read -ra names <<<"$sets"
+  for name in "${names[@]}"; do
+    name=$(echo "$name" | tr -d '[:space:]')
+    known=false
+    for s in "${ALL_SETS[@]}"; do [ "$s" = "$name" ] && known=true; done
+    if ! $known; then
+      problems+=("--sets: unknown set \"$name\" (known: ${ALL_SETS[*]})")
+    elif [[ " ${chosen[*]-} " == *" $name "* ]]; then
+      problems+=("--sets: set $name is named twice")
+    else
+      chosen+=("$name")
+    fi
+  done
+fi
+if ! [[ "$max_heap" =~ ^[0-9]+$ ]] || [ "$max_heap" -lt 608 ] || [ "$max_heap" -gt 4096 ] ||
+  [ $((max_heap % 32)) -ne 0 ]; then
+  problems+=("--max-heap $max_heap: the highest heap must be a multiple of 32 MiB from 608 to 4096 MiB")
+fi
+if ! [[ "$runs" =~ ^[1-9][0-9]*$ ]]; then
+  problems+=("--runs $runs: the number of timed runs must be at least 1")
+fi
+if [ "$target" != current ] && ! git rev-parse -q --verify "refs/tags/$target^{commit}" >/dev/null; then
+  problems+=("--target $target: neither \"current\" nor a tag of this repository (fetch the tags first)")
+fi
+if [ ${#problems[@]} -gt 0 ]; then
+  printf 'measure-memory: %s\n' "${problems[@]}" >&2
+  exit 2
+fi
+sets_csv=$(IFS=,; echo "${chosen[*]}")
+
+if [ "$mode" = list ]; then
+  printf '['
+  sep=""
+  for s in "${chosen[@]}"; do printf '%s"%s"' "$sep" "$s"; sep=","; done
+  printf ']\n'
+  exit 0
+fi
+if [ "$mode" = check ]; then
+  echo "measure-memory: inputs are valid (target $target, sets $sets_csv, highest heap $max_heap MiB, $runs timed run(s))" >&2
+  exit 0
+fi
+
+work=$(mktemp -d)
+worktree=""
+cleanup() {
+  if [ -n "$worktree" ]; then git worktree remove --force "$worktree" >/dev/null 2>&1 || true; fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+# The measuring code: generator, search and child, always from the current checkout (AC-4)
+echo "measure-memory: building the current checkout's test code" >&2
+./mvnw -B -q -pl off-core -am "${SKIP[@]}" test-compile >&2 ||
+  die "the current checkout cannot be built"
+./mvnw -B -q -pl off-core dependency:build-classpath -DincludeScope=test \
+  -Dmdep.outputFile="$work/self.cp" >&2 || die "cannot resolve the test class path"
+self_cp="$root/off-core/target/test-classes:$root/off-core/target/classes:$(cat "$work/self.cp")"
+
+# The measured code: the target version's off-core and its runtime dependencies (AC-6)
+if [ "$target" = current ]; then
+  target_name="current checkout (\`$(git describe --tags --always --dirty)\`)"
+  target_dir=$root
+else
+  target_name="\`$target\`"
+  worktree="$work/target"
+  git worktree add --detach "$worktree" "$target" >/dev/null 2>&1 ||
+    die "--target $target: cannot check out the tag"
+  echo "measure-memory: building target version $target" >&2
+  (cd "$worktree" && ./mvnw -B -q -pl off-core -am "${SKIP[@]}" package >&2) ||
+    die "--target $target: the target version cannot be built"
+  target_dir=$worktree
+fi
+(cd "$target_dir" && ./mvnw -B -q -pl off-core dependency:build-classpath -DincludeScope=runtime \
+  -Dmdep.outputFile="$work/target.cp" >&2) ||
+  die "--target $target: cannot resolve the target version's dependencies"
+child_cp="$target_dir/off-core/target/classes:$(cat "$work/target.cp"):$root/off-core/target/test-classes"
+
+args=(--target-name "$target_name" --child-classpath "$child_cp" --sets "$sets_csv"
+  --max-heap "$max_heap" --runs "$runs" --work-dir "$work/sets")
+[ -n "$out" ] && args+=(--out "$out")
+java -Xmx512m -cp "$self_cp" "$MAIN_CLASS" "${args[@]}"
