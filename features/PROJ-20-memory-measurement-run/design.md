@@ -80,3 +80,9 @@ At the load from the spec (about 256 MiB of resolved bytes per set, up to about 
 - **Script as the command, logic in Java** | **Simpler alternative:** a Maven profile that runs the measurement as a test | **Why not enough:** a test run would need the target's classes on a separate class path anyway, and a profile risks becoming part of `verify` (AC-5, AC-11); the Java logic stays unit-testable (2026-12-10)
 - **Timed runs at the highest heap before the bisection** | **Simpler alternative:** search first, time afterwards | **Why not enough:** the timed runs are needed in every case and tell at once whether the set completes at the highest heap; a set that does not (EC-1) then needs no bisection (2026-12-10)
 - **Script under `.github/scripts/`** | **Simpler alternative:** `scripts/` | **Why not enough:** the `workflows` check runs shellcheck on `.github/scripts/*`, so the command is linted on every build like the other helper scripts (2026-12-10)
+
+## Implementation
+- Built as planned: `GateSets` now generates all seven sets (L100 and M10 unchanged for the gate) and takes a report size, so that `MeasurementSetsTest` checks every set's expected decision on small sets in-process; `MeasurementSet`, `MeasureMain`, `HeapLadder`, `ChildProbe`, `MeasurementInputs`, `MeasurementTable` and `MemoryMeasurement` in the test package `memory`; script `.github/scripts/measure-memory` (also `--check`, `--list-json` and `--combine` for the workflow); workflow `.github/workflows/memory-measurement.yml`.
+- The script checks the inputs in shell before it builds anything (EC-3), and the Java run checks them again (unit-tested).
+- Measured ratios (QA, 2,048 MiB, 1 timed run): L100 1.37 (600 MiB), M10 0.64 (416 MiB); `v0.2.0` L100 > 2,048 MiB. They are in the Javadoc of `EvaluationLimits` and in `CHANGELOG.md`.
+- No deviation from the plan.
