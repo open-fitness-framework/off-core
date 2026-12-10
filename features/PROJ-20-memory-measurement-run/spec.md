@@ -13,7 +13,7 @@ Source: split from PROJ-18 after its first factory run ([off-core#92](https://gi
 - **MiB**, **600 MB heap**, **resolved bytes**, **used record**, **unused record**, **shape L**, **shape M**, **one evaluation** and **completes**: as defined in PROJ-18 ("Terms", "Test sets").
 - **Highest heap**: an input of the run, a multiple of 32 MiB from 608 MiB to 4,096 MiB; default 4,096 MiB.
 - **Heap ladder**: the heaps from 288 MiB to the highest heap in steps of 32 MiB (288, 320, …, 576, 608, …), plus 600 MiB, the heap of the PROJ-18 gate (`-Xmx600m`). 600 MiB is not a multiple of 32 MiB above 288 MiB and is added as its own step, between 576 MiB and 608 MiB.
-- **Smallest heap** of a set: the smallest heap of the ladder at which one evaluation of the set completes, or "> <highest heap>". The search tries 600 MiB first and goes above it only if the set does not complete there; otherwise the order is the factory's choice (a bisection is fine), as long as the result equals that of trying every step from the bottom. It assumes that a set that completes at a heap also completes at every larger heap. An evaluation that does not return within 10 minutes counts as not completing at that heap, as in the PROJ-18 gate.
+- **Smallest heap** of a set: the smallest heap of the ladder at which one evaluation of the set completes, or "> <highest heap>". The search tries 600 MiB first and goes above it only if the set does not complete there; otherwise the order is the factory's choice (a bisection is fine), as long as the result equals that of trying every step from the bottom. It assumes that a set that completes at a heap also completes at every larger heap. An evaluation that does not return within 10 minutes (the **time limit**, as in the PROJ-18 gate) ends the search for that set: the row says "time limit at <heap>" in place of the smallest heap, the ratio and the wall time; it is never counted as needing more heap. For L100, M10, EXCLUDED, QUARANTINED or DUPLICATES on a version that contains PROJ-18 the run fails (AC-2).
 - **Ratio**: (smallest heap minus resolved bytes) divided by resolved bytes, two decimals.
 - **Wall time**: the time of one evaluation at the highest heap, from the call to its return, as the median of a number of timed runs (an input of the run, default 3) in seconds, or "not completed" if it does not complete at that heap.
 - **Target version**: the off-core build that is measured: the current checkout, or a git tag such as `v0.2.0`. For a version before PROJ-18 one evaluation calls `Evaluator.evaluate` in place of the combined call.
@@ -46,8 +46,8 @@ PROJ-18's common rules hold (16 report JWS of the same size, one trusted issuer,
 
 ### Measurement run
 - [ ] AC-1: Given the documented command of the measurement run (AC-9), when it is run for a target version, a list of sets (default: all seven), a highest heap and a number of timed runs, then for each set it prints one row of a Markdown table with: the set, the resolved bytes, the smallest heap, the ratio and the wall time. The table names the target version, the highest heap and the number of timed runs.
-- [ ] AC-2: Given the measurement run on a version that contains PROJ-18, then it fails if the smallest heap of L100, M10, EXCLUDED, QUARANTINED or DUPLICATES is above 600 MiB, that is, if the set does not complete at 600 MiB; the results of M100 and L10 never fail it. On a version before PROJ-18 no set fails it.
-- [ ] AC-3: Given an evaluation of the measurement run that ends for another reason than an `OutOfMemoryError` (another decision than expected, an exception), then the run fails and names the set and the reason; it is never counted as "needs more heap".
+- [ ] AC-2: Given the measurement run on a version that contains PROJ-18, then it fails if the smallest heap of L100, M10, EXCLUDED, QUARANTINED or DUPLICATES is above 600 MiB, that is, if the set does not complete at 600 MiB, or if one of these sets hits the time limit; the results of M100 and L10 never fail it. On a version before PROJ-18 no set fails it.
+- [ ] AC-3: Given an evaluation of the measurement run that ends for another reason than an `OutOfMemoryError` or the time limit (another decision than expected, an exception), then the run fails and names the set and the reason; it is never counted as "needs more heap". The time limit is handled as in "Smallest heap" (Terms) and EC-6.
 - [ ] AC-4: Given the test sets, then all reports, keys and requests are generated at test time; no report JWS and no private key is added to the repository. The same generator produces the same sets for every target version.
 
 ### Workflow
@@ -59,18 +59,19 @@ PROJ-18's common rules hold (16 report JWS of the same size, one trusted issuer,
 - [ ] AC-8: Given the Javadoc of `EvaluationLimits`, then it states the ratios of L100 and M10 from AC-7, marks them as measurements and not a guarantee, describes both shapes in one sentence each, and says that a report made only of small used records (M100) can need more.
 - [ ] AC-9: Given `docs/operations.md`, then it describes the command of the measurement run, its inputs, its workflow, and that the full before-and-after tables for all seven sets come from two runs of the workflow (`v0.2.0` and `main`).
 - [ ] AC-10: Given `CHANGELOG.md`, then `[Unreleased]` lists under "Added" the measurement run and its workflow, and under "Changed" the measured ratios of L100 and M10.
-- [ ] AC-11: Given `./mvnw -B verify`, then all gates pass, and its run time does not grow by this feature.
+- [ ] AC-11: Given `./mvnw -B verify`, then all gates pass; it starts no JVM on the test sets beyond PROJ-18's two gate tests, and the tests of the measurement run's own logic (ladder, search, table, inputs) take at most 10 s together.
 
 ## Edge Cases
 - EC-1: A set that does not complete at the highest heap → the row says "> <highest heap>", the ratio and the wall time say "not completed"; for L100, M10, EXCLUDED, QUARANTINED or DUPLICATES on a version with PROJ-18 the run fails (AC-2).
 - EC-2: A set that completes at 288 MiB → smallest heap 288 MiB.
-- EC-5: A set that completes at 600 MiB but not at 576 MiB → smallest heap 600 MiB; it passes AC-2.
 - EC-3: An unknown set name or a target version that cannot be built → the run fails before any evaluation, naming the input.
 - EC-4: A machine or container with less free memory than the largest heap tried needs (for example, the forked JVM is killed by the container's memory limit instead of throwing `OutOfMemoryError`) → the run fails with that reason; it does not report a smaller heap than it could test.
+- EC-5: A set that completes at 600 MiB but not at 576 MiB → smallest heap 600 MiB; it passes AC-2.
+- EC-6: An evaluation that hits the time limit at some heap (for example M100 on `v0.2.0`, whose record lookup grows with the square of the records per report) → the row says "time limit at <heap>"; the search for that set stops there and the run goes on with the next set; it fails only under AC-2.
 
 ## Load and limits
 - **Expected load:** a run per set starts up to about 10 fresh JVMs on 256 MiB of resolved bytes; the workflow runs the sets in parallel.
-- **Limits:** no pass/fail limit on run time; an evaluation that runs longer than 10 minutes counts as not completing at that heap. The factory's QA run (AC-7) covers three rows with a highest heap of 2,048 MiB and 1 timed run, so that the build fits one factory run and its run container. That container has a hard limit of 4 GB without swap, shared by the agent, Maven, the test JVM and the forked JVM being measured (about 2.2 GB at `-Xmx2048m`).
+- **Limits:** no pass/fail limit on run time; an evaluation that runs longer than 10 minutes ends the search for its set with "time limit at <heap>" and is never reported as a heap. The factory's QA run (AC-7) covers three rows with a highest heap of 2,048 MiB and 1 timed run, so that the build fits one factory run and its run container. That container has a hard limit of 4 GB without swap, shared by the agent, Maven, the test JVM and the forked JVM being measured (about 2.2 GB at `-Xmx2048m`).
 
 ## Technical Constraints
 - None.
@@ -85,4 +86,7 @@ PROJ-18's common rules hold (16 report JWS of the same size, one trusted issuer,
 - **A highest heap and the number of timed runs are inputs; the search starts at 600 MiB** (2026-12-10): the factory's run container has a hard 4 GB limit for the agent, Maven and the measured JVM together, so a heap of 4,096 MiB does not fit in it, and the sets that must pass fit in 600 MiB after PROJ-18, so starting there settles them in few runs. QA uses 2,048 MiB and 1 timed run; the workflow keeps 4,096 MiB and the median of 3.
 - **600 MiB is a step of the ladder** (2026-12-10): in steps of 32 MiB from 288 MiB the ladder goes from 576 MiB to 608 MiB, so a set that needs 577 to 600 MiB would be reported as 608 MiB and fail AC-2 although it passes the 600 MB gate of PROJ-18. With 600 MiB as its own step the run and the gate agree.
   - Rejected: failing above 608 MiB, because it would pass sets that do not fit the 600 MB heap of the OVA's container.
+- **A run that hits the time limit is reported as such, not as a heap** (2026-12-10): off-core 0.2.0 checks each admitted record against all records of its report (`TrustPolicies.requireRecordOf`, fixed in PROJ-18), so M100 on `v0.2.0` takes about 10 minutes per evaluation. Counting that as "needs more heap" would report a memory result for a slow run and spend 10 minutes per ladder step.
+  - Rejected: counting a timeout as not completing at that heap, for that reason.
+  - Rejected: a longer limit, because it only moves the problem and lengthens the workflow.
 - The decisions of PROJ-18 on shapes, the 32 MiB steps and run time hold unchanged.
