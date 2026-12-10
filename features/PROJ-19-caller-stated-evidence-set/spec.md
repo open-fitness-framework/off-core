@@ -52,7 +52,7 @@ Source: the OFF Evaluator's request building through OFC discovery (off-evaluato
 - [ ] AC-8: Given a valid statement with leading or trailing spaces, with U+00A0 inside, with letters outside ASCII, with a character outside the Basic Multilingual Plane (a surrogate pair) or with 100,000 characters, when an evaluation runs with it, then it is accepted and appears in `limitations` exactly as given; the decision's JCS bytes hold it as UTF-8.
 
 ### Unchanged behaviour
-- [ ] AC-9: Given a call without a statement, then every decision is byte-identical (JCS) to the decision of off-core 0.2.0 (and, for the combined call, to PROJ-18). The tests of PROJ-10, PROJ-11, PROJ-12, PROJ-13 and PROJ-18 pass without a change to any expected decision, and the pinned `off-conformance` run (`.github/workflows/conformance.yml`) passes.
+- [ ] AC-9: Given a call without a statement, then every decision is byte-identical (JCS) to the decision of off-core 0.2.0 (and, for the combined call, to PROJ-18). The tests of PROJ-10, PROJ-11, PROJ-12, PROJ-13 and PROJ-18 pass without a change to any expected decision, and the pinned `off-conformance` run (`.github/workflows/conformance.yml`) passes. The pull request's Conformance workflow checks the pinned run; the factory does not set it up or run it locally.
 - [ ] AC-10: Given `Evaluator.evaluate(ArtifactRef, String, Instant)`, `Evaluator.SUBMITTED_ONLY` and `Evaluator.NO_REVOCATION`, then their signatures, values and behaviour are unchanged; the other argument checks of the calls (`decisionId`, `decidedAt`, `decidedAt` before `evaluatedAt`, resolver I/O error) throw as before, with or without a statement.
 - [ ] AC-11: Given `Preflight.check` and the conformance adapter's `evaluate` command, then they offer no statement, and their decisions start with "Submitted-only evidence set; no discovery was performed." as in 0.2.0.
 
@@ -98,6 +98,7 @@ Source: the OFF Evaluator's request building through OFC discovery (off-evaluato
   - Rejected: a statement for `Preflight.check`, because there is no caller for it and it would change one more public API.
 - **Built after PROJ-18** (2026-12-10): both features change `Evaluator`; built in this order, PROJ-19 adds the statement to an existing combined call and the two pull requests do not overlap.
   - Rejected: building them independently, because PROJ-18's spec would need an amendment if PROJ-19 came first.
+- **The factory leaves the pinned conformance run to the pull request's workflow** (2026-12-10): as in PROJ-18; it needs a download of the suite, a token and uv, and the workflow runs it on every pull request.
 - **No change of the OFF specification** (2026-12-10): §11 names "a submitted-only evidence set" as an example of a material bound and prescribes no wording; a discovered evidence set stated in free text fits it.
 - **Version** (2026-12-10): no version change here; PROJ-18 sets the development version to `0.3.0-SNAPSHOT`. The release stays with PROJ-14; the OVA moves to it in off-evaluator PROJ-11.
 
