@@ -29,10 +29,11 @@ import org.openfitnessframework.off.core.model.AssertionDefinition;
 import org.openfitnessframework.off.core.model.AssertionRecord;
 
 /**
- * The test sets of the memory gate (PROJ-18, "Test sets"), generated at test time (AC-15): a fresh
- * P-256 key, 10 test definitions with a plug-in that reads every value of a record's {@code
- * details}, a profile with one requirement per definition, a policy that trusts the key's issuer
- * for all of them, 16 report JWS of the same size and the request.
+ * The test sets of the memory gate (PROJ-18, "Test sets") and of the measurement run (PROJ-20,
+ * "Test sets"), generated at test time (PROJ-18 AC-15, PROJ-20 AC-4): a fresh P-256 key, 10 test
+ * definitions with a plug-in that reads every value of a record's {@code details}, a profile with
+ * one requirement per definition, a policy that trusts the key's issuer for all of them, 16 report
+ * JWS of the same size and the request.
  *
  * <p>The files are written into a folder: {@code profile.json}, {@code policy.json}, {@code
  * request.json} and {@code report-NN.jwt}. {@link GateMain} reads them back in a fresh JVM.
@@ -64,6 +65,10 @@ final class GateSets {
           + " \"https://data.city.example/buildings/snapshots/2026-11-01\", \"digestKind\":"
           + " \"content\", \"digest\": {\"algorithm\": \"sha-256\", \"value\":"
           + " \"94cb6a728b545adccb461ebb4f34088002a6dd57160f4e8203c07e1f11ad0df6\"}}";
+
+  /** The subject of every report of the set EXCLUDED: another {@code snapshotId}. */
+  static final String EXCLUDED_SNAPSHOT =
+      "https://data.city.example/buildings/snapshots/2026-10-01";
 
   private static final String UNUSED_DEFINITION =
       "{\"id\": \"https://defs.example.org/gate/unused/1.0\", \"digest\": {\"algorithm\":"
@@ -181,6 +186,20 @@ final class GateSets {
    * @return the total resolved bytes (profile, policy and all reports)
    */
   static long write(Shape shape, Path dir) throws IOException, GeneralSecurityException {
+    return write(shape == Shape.L ? MeasurementSet.L100 : MeasurementSet.M10, dir, JWS_BYTES);
+  }
+
+  /**
+   * Generates one of the seven sets of the measurement run (PROJ-20) into a folder.
+   *
+   * @param set the set
+   * @param dir the folder
+   * @param jwsBytes the size of every report JWS ({@link #JWS_BYTES} for a measurement; smaller
+   *     sizes only for fast tests of the set's content)
+   * @return the total resolved bytes (profile, policy and all reports)
+   */
+  static long write(MeasurementSet set, Path dir, int jwsBytes)
+      throws IOException, GeneralSecurityException {
     KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
     generator.initialize(new ECGenParameterSpec("secp256r1"));
     SoftwareSigner signer =
@@ -194,7 +213,7 @@ final class GateSets {
 
     List<String> resources = new ArrayList<>();
     for (int n = 0; n < REPORTS; n++) {
-      byte[] jws = report(shape, n, signer);
+      byte[] jws = report(set, n, signer, jwsBytes);
       Files.write(dir.resolve(reportFile(n)), jws);
       total += jws.length;
       resources.add(refJson(new ArtifactRef(reportId(n), Digests.sha256(jws))));
@@ -258,23 +277,36 @@ final class GateSets {
   }
 
   /** The payload before and after the assertions array, without whitespace. */
-  private static String[] skeleton(int n) {
+  private static String[] skeleton(int n, MeasurementSet set) {
+    // QUARANTINED: the same id for all 16 reports, with payloads that differ in the run id
+    String id = set == MeasurementSet.QUARANTINED ? "0" : String.valueOf(n);
+    String run = set == MeasurementSet.QUARANTINED ? "8812-" + n : "8812";
+    String subject = SUBJECT;
+    String snapshot = "https://data.city.example/buildings/snapshots/2026-11-01";
+    if (set == MeasurementSet.EXCLUDED) {
+      subject = SUBJECT.replace(snapshot, EXCLUDED_SNAPSHOT);
+      snapshot = EXCLUDED_SNAPSHOT;
+    }
     String head =
         "{\"@context\":[\"https://www.w3.org/ns/credentials/v2\",{\"OffFitnessReportCredential\":"
             + "\"https://www.open-fitness-framework.org/spec/0.3/FitnessReportCredential\","
             + "\"OffAssetSnapshot\":\"https://www.open-fitness-framework.org/spec/0.3/AssetSnapshot\","
             + "\"offReport\":{\"@id\":\"https://www.open-fitness-framework.org/spec/0.3/report\","
             + "\"@type\":\"@json\"}}],\"id\":\"https://validator.example/reports/gate-"
-            + n
+            + id
             + "\",\"type\":[\"VerifiableCredential\",\"OffFitnessReportCredential\"],\"issuer\":\""
             + ISSUER
             + "\",\"validFrom\":\"2026-11-02T10:00:00Z\",\"validUntil\":\"2027-11-02T10:00:00Z\","
-            + "\"credentialSubject\":{\"id\":\"https://data.city.example/buildings/snapshots/2026-11-01\","
+            + "\"credentialSubject\":{\"id\":\""
+            + snapshot
+            + "\","
             + "\"type\":\"OffAssetSnapshot\",\"offReport\":{\"specVersion\":\"0.3-draft\",\"subject\":"
-            + new String(jcs(SUBJECT), StandardCharsets.UTF_8)
+            + new String(jcs(subject), StandardCharsets.UTF_8)
             + ",\"scope\":{\"kind\":\"whole\"},\"coverage\":{\"kind\":\"complete\"},"
             + "\"issuedAt\":\"2026-11-02T10:00:00Z\",\"assessment\":{\"id\":"
-            + "\"https://validator.example/runs/8812\",\"operator\":\"https://validator.example/issuer\","
+            + "\"https://validator.example/runs/"
+            + run
+            + "\",\"operator\":\"https://validator.example/issuer\","
             + "\"mode\":\"earl:automatic\",\"method\":{\"id\":"
             + "\"https://validator.example/methods/buildings-check/3\",\"digest\":{\"algorithm\":"
             + "\"sha-256\",\"value\":"
@@ -316,20 +348,32 @@ final class GateSets {
 
   /** The payload bytes that give a JWS of exactly {@link #JWS_BYTES} (signature: 86 chars). */
   static int payloadBytes() {
-    int payloadChars = JWS_BYTES - HEADER.length() - 2 - 86;
+    return payloadBytes(JWS_BYTES);
+  }
+
+  private static int payloadBytes(int jwsBytes) {
+    int payloadChars = jwsBytes - HEADER.length() - 2 - 86;
     return payloadChars / 4 * 3;
   }
 
-  /** One report JWS of a shape. */
+  /** One report JWS of a shape (the gate sets L100 and M10). */
   static byte[] report(Shape shape, int n, SoftwareSigner signer) {
-    String[] skeleton = skeleton(n);
-    int target = payloadBytes();
+    return report(
+        shape == Shape.L ? MeasurementSet.L100 : MeasurementSet.M10, n, signer, JWS_BYTES);
+  }
+
+  /** One report JWS of a set, of the given size. */
+  static byte[] report(MeasurementSet set, int n, SoftwareSigner signer, int jwsBytes) {
+    // DUPLICATES: one payload signed 16 times (ES256 signatures differ, so the JWS differ)
+    int payloadOf = set == MeasurementSet.DUPLICATES ? 0 : n;
+    String[] skeleton = skeleton(payloadOf, set);
+    int target = payloadBytes(jwsBytes);
     StringBuilder b = new StringBuilder(target + 1024);
     b.append(skeleton[0]);
     int budget = target - skeleton[0].length() - skeleton[1].length();
-    switch (shape) {
-      case L -> appendLarge(b, budget);
-      case M -> appendMany(b, budget);
+    switch (set.shape()) {
+      case L -> appendLarge(b, budget, set.usedEvery(), payloadOf);
+      case M -> appendMany(b, budget, set.usedEvery());
     }
     b.append(skeleton[1]);
     // pad with insignificant whitespace before the closing brace to reach the exact size
@@ -340,14 +384,24 @@ final class GateSets {
     return (input + "." + b64(signature)).getBytes(StandardCharsets.US_ASCII);
   }
 
-  /** L: 20 records, two per requirement, each with one array of small objects. */
-  private static void appendLarge(StringBuilder b, int budget) {
+  /**
+   * L: 20 records, each with one array of small objects. Every {@code usedEvery}-th record is used
+   * (L100: all, two per requirement); the used records of all reports are spread evenly across the
+   * requirements, the others name a definition no requirement names.
+   */
+  private static void appendLarge(StringBuilder b, int budget, int usedEvery, int n) {
     int records = 20;
+    int usedPerReport = (records + usedEvery - 1) / usedEvery;
     String parameters = "{\"p\":\"x\"}";
+    String unused = new String(jcs(UNUSED_DEFINITION), StandardCharsets.UTF_8);
     List<String> starts = new ArrayList<>();
     int fixed = records - 1; // commas between records
     for (int r = 0; r < records; r++) {
-      String start = recordStart("r" + r, refJson(definitionRef(r % REQUIREMENTS)), parameters);
+      String definition =
+          r % usedEvery == 0
+              ? refJson(definitionRef((n * usedPerReport + r / usedEvery) % REQUIREMENTS))
+              : unused;
+      String start = recordStart("r" + r, definition, parameters);
       starts.add(start);
       fixed += start.length() + ",\"details\":{\"items\":[]}}".length();
     }
@@ -379,8 +433,8 @@ final class GateSets {
     }
   }
 
-  /** M: small records of at most 1,100 bytes; every tenth is used. */
-  private static void appendMany(StringBuilder b, int budget) {
+  /** M: small records of at most 1,100 bytes; every {@code usedEvery}-th is used (M10: tenth). */
+  private static void appendMany(StringBuilder b, int budget, int usedEvery) {
     String unused = new String(jcs(UNUSED_DEFINITION), StandardCharsets.UTF_8);
     String filler = "y".repeat(240);
     String limitation = "\"" + "z".repeat(510) + "\"";
@@ -388,7 +442,7 @@ final class GateSets {
     int used = 0;
     for (int r = 0; ; r++) {
       String start;
-      if (r % 10 == 0) {
+      if (r % usedEvery == 0) {
         start =
             recordStart(
                 "r" + r, refJson(definitionRef(used % REQUIREMENTS)), "{\"p\":\"x\"}", limitation);
@@ -408,7 +462,7 @@ final class GateSets {
       }
       b.append(record);
       written += add;
-      if (r % 10 == 0) {
+      if (r % usedEvery == 0) {
         used++;
       }
     }
