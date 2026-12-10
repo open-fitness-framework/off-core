@@ -33,7 +33,7 @@ class DeterminismTest {
           + " \"0000000000000000000000000000000000000000000000000000000000000000\"}}";
 
   /** A request with every kind of inventory entry and an unsatisfiable requirement. */
-  private static Case mixed() {
+  static Case mixed() {
     String width = completenessRequirement("width-completeness", "width", "0.5");
     JsonValue profile = append(profileTree(), "/requirements", width);
     profile =
