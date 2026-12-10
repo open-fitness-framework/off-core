@@ -59,7 +59,7 @@
 - [ ] AC-25: Given the same report `id` from two different issuers, then no equivocation; given a report naming another in `corrects`, then neither is treated differently because of it.
 
 ### Inventory, limits and determinism
-- [ ] AC-26: Given a prepared evaluation, then every `reportResources` entry appears exactly once in the inventory, in the request's order, with exactly one state: applicable (credential, payload bytes, key used), excluded (reasons), duplicate (primary), quarantined (reasons).
+- [ ] AC-26: Given a prepared evaluation, then every `reportResources` entry appears exactly once in the inventory, in the request's order, with exactly one state: applicable (credential, payload bytes, key used), excluded (reasons), duplicate (primary), quarantined (reasons). _(Superseded in part by PROJ-18 AC-1 and AC-2: an entry exposes a report summary with `id` and `issuer`, not the credential, payload bytes or key.)_
 - [ ] AC-27: Given the total of resolved bytes exceeding the limit at any point, then the result is only the evaluation error `RESOURCE_LIMIT`, with no inventory.
 - [ ] AC-28: Given any permutation of `reportResources`, then the inventory contains the same states and reasons for the same `ArtifactRef`s, including the choice of primaries; only the listing order follows the request.
 - [ ] AC-29: Given the same inputs, then the result is identical on Java 21 and 25 with any locale and time zone; the package(s) use no network, no clock and no global mutable state; file access only through the resolver passed in.
@@ -99,3 +99,4 @@
 - Duplicates and equivocation among all authenticated reports, including those excluded later; primary chosen by `ArtifactRef` order, so the result does not depend on report order; `corrects` has no effect (2026-11-28).
 - Limits for the whole evaluation (10,000 reports, 256 MiB total) give an evaluation error, never a partial result; all limits come from one object passed in by the caller (2026-11-28).
 - Revision 2026-12-04 (off-specification#33): `startedAt ≤ endedAt ≤ issuedAt` is a rule of the report body; a report breaking it is excluded with `INVALID_TIME` during verification (AC-13) and not authenticated. Step 3 only checks `issuedAt ≤ evaluatedAt` (AC-19, EC-9). Done as a direct pull request.
+- Superseded in part by PROJ-18 (2026-12-10): inventory entries expose a report summary (`id`, `issuer`) in place of the `VerifiedReport`, so that an evaluation does not keep every authenticated report in full (off-core#89); states, reasons and primaries are unchanged (AC-26 superseded in part by PROJ-18 AC-1 and AC-2).
