@@ -23,7 +23,7 @@ Next free ID: PROJ-20
 | PROJ-15 | Profiles, assertion definitions, trust policies, requests, decisions (model, validation, round trip) | Product | Deployed | [PROJ-15-profiles-policies-requests-decisions](PROJ-15-profiles-policies-requests-decisions/) |
 | PROJ-16 | Follow-up to the specification decisions (`requiredExtensions: []`, decided rules in docs) | Product | Done | [PROJ-16-spec-decisions-follow-up](PROJ-16-spec-decisions-follow-up/) |
 | PROJ-17 | Release on the shared release component (factory-pipelines v0.4.0) | Platform | Done | [PROJ-17-shared-release-component](PROJ-17-shared-release-component/) |
-| PROJ-18 | Memory per verified report in an evaluation (slim inventory, one call, 600 MB gate) | Product | Planned | [PROJ-18-evaluation-memory](PROJ-18-evaluation-memory/) |
+| PROJ-18 | Memory per verified report in an evaluation (slim inventory, one call, 600 MB gate) | Product | Done | [PROJ-18-evaluation-memory](PROJ-18-evaluation-memory/) |
 | PROJ-19 | Caller-stated evidence set (optional first `limitations` line from the caller) | Product | Planned | [PROJ-19-caller-stated-evidence-set](PROJ-19-caller-stated-evidence-set/) |
 | PROJ-20 | Memory measurement run (seven sets, smallest heap, before and after, manual workflow) | Product | Planned | [PROJ-20-memory-measurement-run](PROJ-20-memory-measurement-run/) |
 
