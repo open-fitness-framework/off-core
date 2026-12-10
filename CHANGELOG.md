@@ -8,6 +8,28 @@ While the OFF specification is a draft, versions stay at `0.x`.
 
 ## [Unreleased]
 
+### Added
+- `Evaluator.evaluateWithInventory` (the combined call) returns an `EvaluationResult` with the
+  decision and, for a completed decision, the report inventory of the same run. The decision is
+  JCS-identical to `Evaluator.evaluate`; the inventory equals that of
+  `EvaluationPreparation.prepare`. Every artifact is resolved, verified and parsed once, so a caller
+  that needs both no longer evaluates twice. An error decision has no inventory
+  (`inventory()` is empty), unlike the empty inventory of an empty `reportResources`.
+
+### Changed
+- **Breaking:** inventory entries (`InventoryEntry.Applicable`, `Excluded`, `Quarantined`) expose a
+  `ReportSummary` with exactly the report's `id` and `issuer` in place of `VerifiedReport`. Replace
+  `entry.report().credential().id()` with `entry.report().id()` (and `credential().issuer()` with
+  `report().issuer()`). Payload bytes, the credential and its records are no longer reachable from
+  the inventory. Decisions, states, reasons and primaries are unchanged.
+- Lower memory need of an evaluation: each report's records are matched and admitted right after
+  the report is verified, and only the resulting trace entries are kept, so at most one parsed
+  report is held at a time. One evaluation of 250 to 256 MiB of resolved bytes completes in a
+  600 MB heap (`-Xmx600m`) for the sets L100 (large `details`, every record used) and M10 (many
+  small records, every tenth used); `./mvnw -B verify` checks this on every build (memory gate).
+- Admission checks of reports with many records are faster: the check that a record belongs to
+  its report compares by identity first instead of deep equality.
+
 ## [0.2.0] - 2026-12-08
 
 Validation follows more of the specification's decided rules, so some objects that 0.1.0 accepted
