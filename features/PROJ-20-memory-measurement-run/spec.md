@@ -66,11 +66,11 @@ PROJ-18's common rules hold (16 report JWS of the same size, one trusted issuer,
 - EC-2: A set that completes at 288 MiB → smallest heap 288 MiB.
 - EC-5: A set that completes at 600 MiB but not at 576 MiB → smallest heap 600 MiB; it passes AC-2.
 - EC-3: An unknown set name or a target version that cannot be built → the run fails before any evaluation, naming the input.
-- EC-4: A machine with less free memory than the largest heap tried → the run fails with that reason; it does not report a smaller heap than it could test.
+- EC-4: A machine or container with less free memory than the largest heap tried needs (for example, the forked JVM is killed by the container's memory limit instead of throwing `OutOfMemoryError`) → the run fails with that reason; it does not report a smaller heap than it could test.
 
 ## Load and limits
 - **Expected load:** a run per set starts up to about 10 fresh JVMs on 256 MiB of resolved bytes; the workflow runs the sets in parallel.
-- **Limits:** no pass/fail limit on run time; an evaluation that runs longer than 10 minutes counts as not completing at that heap. The factory's QA run (AC-7) covers three rows with a highest heap of 2,048 MiB and 1 timed run, so that the build fits one factory run and a machine with about 3 GB of free memory.
+- **Limits:** no pass/fail limit on run time; an evaluation that runs longer than 10 minutes counts as not completing at that heap. The factory's QA run (AC-7) covers three rows with a highest heap of 2,048 MiB and 1 timed run, so that the build fits one factory run and its run container. That container has a hard limit of 4 GB without swap, shared by the agent, Maven, the test JVM and the forked JVM being measured (about 2.2 GB at `-Xmx2048m`).
 
 ## Technical Constraints
 - None.
@@ -82,7 +82,7 @@ PROJ-18's common rules hold (16 report JWS of the same size, one trusted issuer,
 - **Split from PROJ-18** (2026-12-10): the measurement of seven sets, before and after, needs well over 100 fresh JVMs on 256 MiB. Together with the code change of PROJ-18 it did not fit the factory's 180-minute limit (off-core#92).
 - **The factory proves the run on three rows; the workflow produces the full tables** (2026-12-10): the full tables would again not fit one factory run. The workflow runs the sets in parallel on GitHub runners, and the maintainer starts it for `v0.2.0` and `main`.
   - Rejected: the full tables in the QA report, for the time.
-- **A highest heap and the number of timed runs are inputs; the search starts at 600 MiB** (2026-12-10): the factory's machine may have far less than the 4 GB the full ladder needs, and the sets that must pass fit in 600 MiB after PROJ-18, so starting there settles them in few runs. QA uses 2,048 MiB and 1 timed run; the workflow keeps 4,096 MiB and the median of 3.
+- **A highest heap and the number of timed runs are inputs; the search starts at 600 MiB** (2026-12-10): the factory's run container has a hard 4 GB limit for the agent, Maven and the measured JVM together, so a heap of 4,096 MiB does not fit in it, and the sets that must pass fit in 600 MiB after PROJ-18, so starting there settles them in few runs. QA uses 2,048 MiB and 1 timed run; the workflow keeps 4,096 MiB and the median of 3.
 - **600 MiB is a step of the ladder** (2026-12-10): in steps of 32 MiB from 288 MiB the ladder goes from 576 MiB to 608 MiB, so a set that needs 577 to 600 MiB would be reported as 608 MiB and fail AC-2 although it passes the 600 MB gate of PROJ-18. With 600 MiB as its own step the run and the gate agree.
   - Rejected: failing above 608 MiB, because it would pass sets that do not fit the 600 MB heap of the OVA's container.
 - The decisions of PROJ-18 on shapes, the 32 MiB steps and run time hold unchanged.
