@@ -72,14 +72,14 @@ Two sets (PROJ-20 adds L10, M100, EXCLUDED, QUARANTINED and DUPLICATES for the m
 - [ ] AC-7: Given the combined call, then it checks its arguments and throws exactly as `Evaluator.evaluate` does (`decisionId` not an absolute URI, invalid `decidedAt`, `decidedAt` before `evaluatedAt`, resolver I/O error). `Evaluator.evaluate` and both `EvaluationPreparation.prepare` methods keep their signatures and behaviour.
 
 ### Unchanged behaviour
-- [ ] AC-8: Given the same inputs, then every decision is byte-identical (JCS) to the decision of off-core 0.2.0. The tests of PROJ-10, PROJ-12 and PROJ-13 pass without a change to any expected decision, and the pinned `off-conformance` run (`.github/workflows/conformance.yml`) passes.
+- [ ] AC-8: Given the same inputs, then every decision is byte-identical (JCS) to the decision of off-core 0.2.0. The tests of PROJ-10, PROJ-12 and PROJ-13 pass without a change to any expected decision, and the pinned `off-conformance` run (`.github/workflows/conformance.yml`) passes. The pull request's Conformance workflow checks the pinned run; the factory does not set it up or run it locally.
 - [ ] AC-9: Given a plug-in that records its arguments and a report whose records carry `parameters` and `details`, when an evaluation calls `checkRecord`, then the record it receives equals (`equals`) the record that `FitnessReportCredential.read` gives for the same payload, `details` and `parameters` included as `JsonObject`, and the `ReportContext` equals `ReportContext.of` for that report.
 - [ ] AC-10: Given `ReportVerifier.verify`, `VerifiedReport` and the model records, then their public API is unchanged and the tests of PROJ-4 and PROJ-6 pass without a change; `VerifiedReport.payloadBytes()` still returns the decoded payload of the JWS.
 - [ ] AC-11: Given `EvaluationLimits`, then its members, its `with…` methods and its defaults (16 MiB per artifact, 10,000 `reportResources`, 256 MiB in total) are unchanged.
 
 ### Memory gate (part of `./mvnw -B verify`)
-- [ ] AC-12: Given the set L100 (250 to 256 MiB of resolved bytes), when one evaluation runs in a JVM with a 600 MB heap, then it completes. The test is part of `./mvnw -B verify` and runs on Java 21 and 25 in CI.
-- [ ] AC-13: Given the set M10 (250 to 256 MiB of resolved bytes), when one evaluation runs in a JVM with a 600 MB heap, then it completes. The test is part of `./mvnw -B verify` and runs on Java 21 and 25 in CI.
+- [ ] AC-12: Given the set L100 (250 to 256 MiB of resolved bytes), when one evaluation runs in a JVM with a 600 MB heap, then it completes. The test is part of `./mvnw -B verify` (as an integration test, see Technical Constraints) and runs on Java 21 and 25 in CI.
+- [ ] AC-13: Given the set M10 (250 to 256 MiB of resolved bytes), when one evaluation runs in a JVM with a 600 MB heap, then it completes. The test is part of `./mvnw -B verify` (as an integration test, see Technical Constraints) and runs on Java 21 and 25 in CI.
 - [ ] AC-14: Given the two gate tests, when each is run 5 times in a row on Java 21, then all 10 runs pass (checked in QA; a gate that passes only sometimes counts as failed). On Java 25 they run in every CI build (AC-12, AC-13).
 - [ ] AC-15: Given the test sets, then all reports, keys and requests are generated at test time; no report JWS and no private key is added to the repository.
 
@@ -115,7 +115,8 @@ Two sets (PROJ-20 adds L10, M100, EXCLUDED, QUARANTINED and DUPLICATES for the m
   - run time has no limit; the QA report states what the gate adds to `verify` (AC-20).
 
 ## Technical Constraints
-- None.
+- The two gate tests run as integration tests (Maven Failsafe, phase `integration-test`): `./mvnw -B verify` runs them once, `./mvnw -B test` and `-DskipITs` do not. Each runs once per `verify`.
+- Each gate run has a time limit of 10 minutes. A run that does not return within it is stopped and fails as "did not complete", naming the set and the time limit. The limit guards against a JVM that spends its time collecting garbage just below the heap it needs; it is not a criterion for speed.
 
 ## Open Questions
 - [ ] None.
@@ -138,6 +139,9 @@ Two sets (PROJ-20 adds L10, M100, EXCLUDED, QUARANTINED and DUPLICATES for the m
 - **Nothing else changes** (2026-12-10): decisions are byte-identical to 0.2.0; the plug-in SPI, `ReportVerifier`, `VerifiedReport`, the model records and `EvaluationLimits` stay as they are. How off-core holds a record until the plug-in call is the factory's decision.
 - **No pass/fail limit on run time** (2026-12-10): timing on shared CI runners varies too much for a stable criterion. PROJ-20 reports the wall time per set, before and after.
   - Rejected: a hard limit such as "no set more than 1.5 times slower than 0.2.0", for the same reason.
+- **The gate runs once per build and has a time limit** (2026-12-10): the gate stays in every later build, so its cost adds to every factory run. As integration tests it runs in `verify` only and not in `test` as well; the 10-minute limit stops a JVM that is collecting garbage just below its need instead of letting it run on.
+  - Rejected: a time limit that fails a slow but completing run, for the reason under "No pass/fail limit on run time".
+- **The factory leaves the pinned conformance run to the pull request's workflow** (2026-12-10): it needs a download of the suite, a token and uv; the workflow already runs it on every pull request.
 - **The measurement run moves to PROJ-20** (2026-12-10): the first factory run of this feature ([off-core#92](https://github.com/open-fitness-framework/off-core/issues/92)) hit the 180-minute limit. The measurement (seven sets, a heap ladder in 32 MiB steps, three timed runs, twice for 0.2.0 and this build) and 20 gate runs on two JDKs need well over 100 runs of a fresh JVM on 256 MiB, on top of building the feature. This feature keeps the code change and the gate; PROJ-20 measures.
   - Changed: AC-14 repeats the gate 5 times on Java 21 only; Java 25 is covered by the CI matrix on every build, because the factory image has only JDK 21.
 - **Version and follow-ups** (2026-12-10): the development version becomes `0.3.0-SNAPSHOT`; the release stays with PROJ-14. The pull request closes off-core#89. The OVA's move to 0.3.0 and a higher `OVA_EVALUATION_MAX_TOTAL_BYTES` is work in `off-evaluator`.
