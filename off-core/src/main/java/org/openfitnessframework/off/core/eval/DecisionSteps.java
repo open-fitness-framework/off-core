@@ -164,7 +164,7 @@ final class DecisionSteps {
         aggregate(results),
         results,
         List.of(),
-        limitations(unsatisfiable));
+        limitations(header.firstLimitation(), unsatisfiable));
   }
 
   // ---------------------------------------------------------------- step 6: matching
@@ -306,9 +306,9 @@ final class DecisionSteps {
 
   // ---------------------------------------------------------------- limitations
 
-  private List<String> limitations(List<String> unsatisfiable) {
+  private List<String> limitations(String firstLine, List<String> unsatisfiable) {
     List<String> lines = new ArrayList<>();
-    lines.add(Evaluator.SUBMITTED_ONLY);
+    lines.add(firstLine);
     lines.add(Evaluator.NO_REVOCATION);
     lines.addAll(unsatisfiable);
 

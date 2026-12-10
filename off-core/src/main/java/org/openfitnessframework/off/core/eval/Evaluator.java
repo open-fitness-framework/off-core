@@ -62,12 +62,27 @@ import org.openfitnessframework.off.core.value.Uris;
  *       PASS} → {@code FIT}, any {@code FAIL} → {@code NOT_FIT}, otherwise {@code NOT_ASSESSABLE}.
  * </ul>
  *
- * <p>{@code limitations} starts with "Submitted-only evidence set; no discovery was performed." and
- * "No revocation channel was checked."; a completed decision adds one line per requirement with
- * unsatisfiable effective constraints (profile order), one line per duplicate report (sorted) and
- * one line counting the applicable reports without a record for any requirement. Trace entries are
- * sorted by {@code report}, then {@code assertion} (absent first), so every order of {@code
+ * <p>{@code limitations} starts with "Submitted-only evidence set; no discovery was performed." (or
+ * the caller's evidence-set statement, see below) and "No revocation channel was checked."; an
+ * error decision has exactly these two lines; a completed decision adds one line per requirement
+ * with unsatisfiable effective constraints (profile order), one line per duplicate report (sorted)
+ * and one line counting the applicable reports without a record for any requirement. Trace entries
+ * are sorted by {@code report}, then {@code assertion} (absent first), so every order of {@code
  * reportResources} gives the same JCS bytes.
+ *
+ * <p><b>Evidence-set statement:</b> a caller that gathered the request's {@code reportResources}
+ * itself, e.g. by searching a catalogue, passes one line that states how, through the overloads
+ * {@link #evaluate(ArtifactRef, String, Instant, String)} and {@link
+ * #evaluateWithInventory(ArtifactRef, String, Instant, String)}. The statement replaces the first
+ * fixed line ({@link #SUBMITTED_ONLY}) in completed and error decisions alike; "No revocation
+ * channel was checked." and every other line, the result, the traces and every other member stay as
+ * without it. off-core writes the statement verbatim and does not interpret it. A valid statement
+ * is not empty, has at least one character without the Unicode property White_Space and contains no
+ * line terminator (U+000A, U+000D, U+0085, U+2028, U+2029), no other control character (general
+ * category Cc) and no lone surrogate; an invalid one throws {@link IllegalArgumentException} before
+ * anything is resolved. The caller is responsible for the statement not suggesting a more complete
+ * search than was done (OFF 0.3 §10.5, §11). Calls without a statement give the same decisions as
+ * off-core 0.2.0.
  *
  * <p><b>Memory:</b> each report's records are matched and admitted right after the report is
  * verified, and only the resulting trace entries are kept; the payload and the parsed credential
@@ -167,7 +182,39 @@ public final class Evaluator {
    * @throws OffException if the resolver fails with an I/O error
    */
   public FitnessDecision evaluate(ArtifactRef requestRef, String decisionId, Instant decidedAt) {
-    return run(requestRef, decisionId, decidedAt).decision();
+    return run(requestRef, decisionId, decidedAt, SUBMITTED_ONLY).decision();
+  }
+
+  /**
+   * Evaluates a pinned request (§10) and returns the decision (§11), with a caller-stated evidence
+   * set.
+   *
+   * <p>As {@link #evaluate(ArtifactRef, String, Instant)}, except that {@code limitations} starts
+   * with {@code statement}, exactly as given, in place of {@link #SUBMITTED_ONLY}; this holds for
+   * completed and error decisions. Every other line and every other member of the decision is the
+   * same as without a statement. off-core does not interpret the statement; the caller is
+   * responsible for it not suggesting a more complete search than was done (OFF 0.3 §10.5, §11).
+   *
+   * @param requestRef the pinned evaluation request
+   * @param decisionId the decision identity, an absolute URI
+   * @param decidedAt the time of the decision, whole seconds
+   * @param statement one line stating how the request's {@code reportResources} were gathered: not
+   *     empty, at least one character without the Unicode property White_Space, no line terminator
+   *     (U+000A, U+000D, U+0085, U+2028, U+2029), no other control character (category Cc), no lone
+   *     surrogate; written verbatim
+   * @return the decision, always valid
+   * @throws IllegalArgumentException if {@code statement} breaks one of these rules (checked before
+   *     the resolver is called; the message names the rule and, unless the statement is empty or
+   *     only white space, the index of the first offending character in UTF-16 code units), {@code
+   *     decisionId} is not an absolute URI, {@code decidedAt} has fractional seconds or is out of
+   *     the timestamp range, or the request is readable and its {@code evaluatedAt} is later than
+   *     {@code decidedAt}
+   * @throws OffException if the resolver fails with an I/O error
+   */
+  public FitnessDecision evaluate(
+      ArtifactRef requestRef, String decisionId, Instant decidedAt, String statement) {
+    return run(requestRef, decisionId, decidedAt, EvidenceSetStatement.require(statement))
+        .decision();
   }
 
   /**
@@ -192,10 +239,45 @@ public final class Evaluator {
    */
   public EvaluationResult evaluateWithInventory(
       ArtifactRef requestRef, String decisionId, Instant decidedAt) {
-    return run(requestRef, decisionId, decidedAt);
+    return run(requestRef, decisionId, decidedAt, SUBMITTED_ONLY);
   }
 
-  private EvaluationResult run(ArtifactRef requestRef, String decisionId, Instant decidedAt) {
+  /**
+   * The combined call with a caller-stated evidence set: returns the decision of {@link
+   * #evaluate(ArtifactRef, String, Instant, String)} together with the report inventory of the same
+   * run.
+   *
+   * <p>As {@link #evaluateWithInventory(ArtifactRef, String, Instant)}, except that the decision's
+   * {@code limitations} starts with {@code statement}, exactly as given, in place of {@link
+   * #SUBMITTED_ONLY}, in completed and error decisions. The decision's JCS bytes equal those of
+   * {@link #evaluate(ArtifactRef, String, Instant, String)} with the same arguments; the inventory
+   * is the same as without a statement; an error decision has no inventory. off-core does not
+   * interpret the statement; the caller is responsible for it not suggesting a more complete search
+   * than was done (OFF 0.3 §10.5, §11).
+   *
+   * @param requestRef the pinned evaluation request
+   * @param decisionId the decision identity, an absolute URI
+   * @param decidedAt the time of the decision, whole seconds
+   * @param statement one line stating how the request's {@code reportResources} were gathered: not
+   *     empty, at least one character without the Unicode property White_Space, no line terminator
+   *     (U+000A, U+000D, U+0085, U+2028, U+2029), no other control character (category Cc), no lone
+   *     surrogate; written verbatim
+   * @return the decision and, for a completed decision, the inventory
+   * @throws IllegalArgumentException if {@code statement} breaks one of these rules (checked before
+   *     the resolver is called; the message names the rule and, unless the statement is empty or
+   *     only white space, the index of the first offending character in UTF-16 code units), {@code
+   *     decisionId} is not an absolute URI, {@code decidedAt} has fractional seconds or is out of
+   *     the timestamp range, or the request is readable and its {@code evaluatedAt} is later than
+   *     {@code decidedAt}
+   * @throws OffException if the resolver fails with an I/O error
+   */
+  public EvaluationResult evaluateWithInventory(
+      ArtifactRef requestRef, String decisionId, Instant decidedAt, String statement) {
+    return run(requestRef, decisionId, decidedAt, EvidenceSetStatement.require(statement));
+  }
+
+  private EvaluationResult run(
+      ArtifactRef requestRef, String decisionId, Instant decidedAt, String firstLimitation) {
     Objects.requireNonNull(requestRef, "requestRef");
     Objects.requireNonNull(decisionId, "decisionId");
     Objects.requireNonNull(decidedAt, "decidedAt");
@@ -203,7 +285,7 @@ public final class Evaluator {
       throw new IllegalArgumentException("decisionId must be an absolute URI: " + decisionId);
     }
     Timestamps.format(decidedAt); // throws IllegalArgumentException for an invalid timestamp
-    Header header = new Header(decisionId, requestRef, identity, decidedAt);
+    Header header = new Header(decisionId, requestRef, identity, decidedAt, firstLimitation);
 
     VerifiedResolution resolution =
         VerifiedResolution.of(resolver).withMaxBytes(limits.maxArtifactBytes());
@@ -282,13 +364,17 @@ public final class Evaluator {
         null,
         List.of(),
         errors,
-        List.of(SUBMITTED_ONLY, NO_REVOCATION));
+        List.of(header.firstLimitation(), NO_REVOCATION));
   }
 
-  /** The members every decision takes from the caller and the configuration. */
+  /**
+   * The members every decision takes from the caller and the configuration; {@code firstLimitation}
+   * is {@link #SUBMITTED_ONLY} or the caller's evidence-set statement.
+   */
   record Header(
       String id,
       ArtifactRef request,
       org.openfitnessframework.off.core.model.Evaluator evaluator,
-      Instant decidedAt) {}
+      Instant decidedAt,
+      String firstLimitation) {}
 }
