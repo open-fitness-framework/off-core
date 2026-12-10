@@ -25,6 +25,16 @@ While the OFF specification is a draft, versions stay at `0.x`.
   character or a lone surrogate throws `IllegalArgumentException` before anything is resolved.
   Decisions without a statement are unchanged, and `Preflight.check` and the conformance adapter
   keep the submitted-only line.
+- Memory measurement run (`.github/scripts/measure-memory`): for a target version (the current
+  sources or a git tag such as `v0.2.0`), it measures per set the smallest heap at which one
+  evaluation of 250 to 256 MiB completes in a fresh JVM (ladder of 32 MiB steps from 288 MiB plus
+  600 MiB), the ratio to the resolved bytes and the wall time, for seven sets generated at test
+  time (L100, L10, M100, M10, EXCLUDED, QUARANTINED, DUPLICATES), and prints a Markdown table. On a
+  version with the combined call it fails if L100, M10, EXCLUDED, QUARANTINED or DUPLICATES does not
+  complete at 600 MiB. Not part of `./mvnw -B verify`.
+- Workflow "Memory measurement" (`.github/workflows/memory-measurement.yml`), started by hand
+  with a target version and sets: one job per set on Java 21 (highest heap 4,096 MiB, 3 timed
+  runs) and one combined table in the job summary.
 
 ### Changed
 - **Breaking:** inventory entries (`InventoryEntry.Applicable`, `Excluded`, `Quarantined`) expose a
@@ -37,6 +47,11 @@ While the OFF specification is a draft, versions stay at `0.x`.
   report is held at a time. One evaluation of 250 to 256 MiB of resolved bytes completes in a
   600 MB heap (`-Xmx600m`) for the sets L100 (large `details`, every record used) and M10 (many
   small records, every tenth used); `./mvnw -B verify` checks this on every build (memory gate).
+- The Javadoc of `EvaluationLimits` states the measured memory need of one evaluation of
+  253.3 MiB of resolved bytes as the ratio (smallest heap − resolved bytes) / resolved bytes,
+  measured by the memory measurement run on Java 21, not a guarantee: L100 (large `details`, every
+  record used) 1.37 (smallest heap 600 MiB), M10 (many small records, every tenth used) 0.64
+  (416 MiB). off-core 0.2.0 does not complete L100 at 2,048 MiB.
 - Admission checks of reports with many records are faster: the check that a record belongs to
   its report compares by identity first instead of deep equality.
 
