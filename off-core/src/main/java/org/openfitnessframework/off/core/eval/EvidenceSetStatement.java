@@ -1,6 +1,6 @@
 package org.openfitnessframework.off.core.eval;
 
-import java.util.Locale;
+import java.util.HexFormat;
 import java.util.Objects;
 
 /**
@@ -66,7 +66,7 @@ final class EvidenceSetStatement {
         "evidence-set statement "
             + rule
             + " (U+"
-            + String.format(Locale.ROOT, "%04X", (int) c)
+            + HexFormat.of().withUpperCase().toHexDigits(c)
             + " at index "
             + index
             + ")");
