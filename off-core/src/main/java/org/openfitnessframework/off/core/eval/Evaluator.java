@@ -28,8 +28,10 @@ import org.openfitnessframework.off.core.value.Uris;
  * authorizes, the supported assertion definitions, the limits and its own identity. It is immutable
  * and can run any number of evaluations; it is thread-safe if the resolver is.
  *
- * <p>{@link #evaluate} resolves the request, runs steps 1–5 with {@link EvaluationPreparation} and
- * then, for a prepared evaluation, steps 6–8 (§10.3–§10.5):
+ * <p>{@link #evaluateWithInventory}, the combined call, returns the decision together with the
+ * report inventory of the same run ({@link EvaluationResult}); {@link #evaluate} returns only the
+ * decision. Both resolve the request, run steps 1–5 as {@link EvaluationPreparation} does and then,
+ * for a prepared evaluation, steps 6–8 (§10.3–§10.5):
  *
  * <ul>
  *   <li><b>matching</b>: a record matches a requirement when its {@code definition} equals the
@@ -66,6 +68,13 @@ import org.openfitnessframework.off.core.value.Uris;
  * one line counting the applicable reports without a record for any requirement. Trace entries are
  * sorted by {@code report}, then {@code assertion} (absent first), so every order of {@code
  * reportResources} gives the same JCS bytes.
+ *
+ * <p><b>Memory:</b> each report's records are matched and admitted right after the report is
+ * verified, and only the resulting trace entries are kept; the payload and the parsed credential
+ * are dropped before the next report is read. Apart from the resolver's own copy, an evaluation
+ * therefore holds at most one parsed report at a time. A plug-in receives the same {@link
+ * org.openfitnessframework.off.core.model.AssertionRecord} and {@link
+ * org.openfitnessframework.off.core.definition.ReportContext} as before.
  *
  * <p>Never throws because of the request, profile, policy or reports: every problem ends in the
  * decision. Uses no clock, network or global state; artifacts are read only through the resolver.
@@ -158,6 +167,35 @@ public final class Evaluator {
    * @throws OffException if the resolver fails with an I/O error
    */
   public FitnessDecision evaluate(ArtifactRef requestRef, String decisionId, Instant decidedAt) {
+    return run(requestRef, decisionId, decidedAt).decision();
+  }
+
+  /**
+   * Evaluates a pinned request (§10) and returns the decision (§11) together with the report
+   * inventory of the same run (the combined call).
+   *
+   * <p>The decision's JCS bytes equal those of {@link #evaluate} with the same arguments. For a
+   * completed decision the result holds the inventory, equal to the inventory of {@link
+   * EvaluationPreparation#prepare} for the same request: one entry per {@code reportResources}
+   * entry, each authenticated report exposed as a {@link ReportSummary}. For an error decision
+   * there is no inventory. The request, the profile, the policy and every distinct report are
+   * resolved, verified and parsed exactly once, so a caller that needs both needs only this call.
+   *
+   * @param requestRef the pinned evaluation request
+   * @param decisionId the decision identity, an absolute URI
+   * @param decidedAt the time of the decision, whole seconds
+   * @return the decision and, for a completed decision, the inventory
+   * @throws IllegalArgumentException if {@code decisionId} is not an absolute URI, {@code
+   *     decidedAt} has fractional seconds or is out of the timestamp range, or the request is
+   *     readable and its {@code evaluatedAt} is later than {@code decidedAt}
+   * @throws OffException if the resolver fails with an I/O error
+   */
+  public EvaluationResult evaluateWithInventory(
+      ArtifactRef requestRef, String decisionId, Instant decidedAt) {
+    return run(requestRef, decisionId, decidedAt);
+  }
+
+  private EvaluationResult run(ArtifactRef requestRef, String decisionId, Instant decidedAt) {
     Objects.requireNonNull(requestRef, "requestRef");
     Objects.requireNonNull(decisionId, "decisionId");
     Objects.requireNonNull(decidedAt, "decidedAt");
@@ -173,21 +211,27 @@ public final class Evaluator {
     switch (resolution.resolve(requestRef)) {
       case Resolution.Verified verified -> bytes = verified.bytes();
       case Resolution.NotFound notFound -> {
-        return error(header, InputStep.INVALID_REQUEST, "NOT_FOUND", notFound.message());
+        return EvaluationResult.error(
+            error(header, InputStep.INVALID_REQUEST, "NOT_FOUND", notFound.message()));
       }
       case Resolution.DigestMismatch mismatch -> {
-        return error(header, InputStep.INVALID_REQUEST, "DIGEST_MISMATCH", mismatch.message());
+        return EvaluationResult.error(
+            error(header, InputStep.INVALID_REQUEST, "DIGEST_MISMATCH", mismatch.message()));
       }
       case Resolution.ResourceLimit limit -> {
-        return error(header, InputStep.RESOURCE_LIMIT, "RESOURCE_LIMIT", limit.message());
+        return EvaluationResult.error(
+            error(header, InputStep.RESOURCE_LIMIT, "RESOURCE_LIMIT", limit.message()));
       }
     }
 
-    PreparationResult prepared;
+    EvaluationPreparation.Run run;
     EvaluationRequest request = readable(bytes);
     if (request == null) {
-      prepared =
-          EvaluationPreparation.prepare(bytes, resolver, authorizedPolicies, definitions, limits);
+      // an unreadable request always ends in an evaluation error of step 1
+      run =
+          EvaluationPreparation.Run.of(
+              EvaluationPreparation.prepare(
+                  bytes, resolver, authorizedPolicies, definitions, limits));
     } else {
       if (request.evaluatedAt().isAfter(decidedAt)) {
         throw new IllegalArgumentException(
@@ -197,12 +241,16 @@ public final class Evaluator {
                 + Timestamps.format(request.evaluatedAt())
                 + " (§11)");
       }
-      prepared =
-          EvaluationPreparation.prepare(request, resolver, authorizedPolicies, definitions, limits);
+      run =
+          EvaluationPreparation.run(
+              request, resolver, authorizedPolicies, definitions, limits, true);
     }
-    return switch (prepared) {
-      case EvaluationError e -> errorDecision(header, e.errors());
-      case PreparedEvaluation p -> DecisionSteps.decide(header, p, definitions);
+    return switch (run.result()) {
+      case EvaluationError e -> EvaluationResult.error(errorDecision(header, e.errors()));
+      case PreparedEvaluation p ->
+          EvaluationResult.completed(
+              DecisionSteps.decide(header, p, Objects.requireNonNull(run.steps()), run.findings()),
+              p.inventory());
     };
   }
 

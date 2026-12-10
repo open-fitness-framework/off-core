@@ -31,8 +31,7 @@ class AppendixATest {
     assertThat(entry).isInstanceOf(InventoryEntry.Applicable.class);
     InventoryEntry.Applicable applicable = (InventoryEntry.Applicable) entry;
     assertThat(applicable.ref()).isEqualTo(ref);
-    assertThat(applicable.report().credential().id()).isEqualTo(REPORT_ID);
-    assertThat(applicable.report().kid()).isEqualTo(KID);
-    assertThat(applicable.report().key()).isEqualTo(signer(1).p256PublicKey());
+    assertThat(applicable.report())
+        .isEqualTo(new ReportSummary(REPORT_ID, "https://validator.example/issuer"));
   }
 }

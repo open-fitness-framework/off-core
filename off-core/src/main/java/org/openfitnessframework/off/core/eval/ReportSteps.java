@@ -1,6 +1,5 @@
 package org.openfitnessframework.off.core.eval;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 import org.openfitnessframework.off.core.Validation;
 import org.openfitnessframework.off.core.Violation;
 import org.openfitnessframework.off.core.ViolationCode;
+import org.openfitnessframework.off.core.canon.Digests;
 import org.openfitnessframework.off.core.canon.Jcs;
 import org.openfitnessframework.off.core.jose.KeyLookup;
 import org.openfitnessframework.off.core.jose.ReportVerifier;
@@ -56,8 +56,19 @@ final class ReportSteps {
   /** Step 2 failed: exactly one reason, the content is never inspected. */
   private record Failed(ReportReason reason) implements Outcome {}
 
-  /** Step 2 passed; the reasons of steps 3 and 4, possibly none. */
-  private record Authenticated(VerifiedReport report, List<ReportReason> reasons)
+  /**
+   * Steps 2 passed: what is kept of the report (PROJ-18), never the payload or the credential.
+   *
+   * @param summary the report {@code id} and {@code issuer}
+   * @param reasons the reasons of steps 3 and 4, possibly none
+   * @param fingerprint the SHA-256 of the payload's JCS form, for step 5
+   * @param findings the findings of steps 6 and 7, or {@code null} if they are not collected
+   */
+  private record Authenticated(
+      ReportSummary summary,
+      List<ReportReason> reasons,
+      String fingerprint,
+      RecordSteps.@Nullable Findings findings)
       implements Outcome {}
 
   /** The exact issuer and report {@code id} of an authenticated report. */
@@ -71,6 +82,10 @@ final class ReportSteps {
   /**
    * Builds the inventory.
    *
+   * @param recordSteps the matching and admission rules if findings are collected (the evaluator),
+   *     or {@code null} (preparation only)
+   * @param findings receives the findings of every authenticated report if {@code recordSteps} is
+   *     given
    * @return one entry per {@code reportResources} entry in request order, or {@code null} if the
    *     byte budget was exceeded
    */
@@ -79,23 +94,26 @@ final class ReportSteps {
       KeyLookup lookup,
       VerifiedResolution resolution,
       JsonLimits documentLimits,
-      ByteBudget budget) {
+      ByteBudget budget,
+      @Nullable RecordSteps recordSteps,
+      Map<ArtifactRef, RecordSteps.Findings> findings) {
     // steps 2–4, once per distinct ArtifactRef: identical refs pin identical bytes
     Map<ArtifactRef, Outcome> outcomes = new LinkedHashMap<>();
     for (ArtifactRef ref : request.reportResources()) {
       if (outcomes.containsKey(ref)) {
         continue;
       }
-      Outcome outcome = authenticate(ref, lookup, resolution, documentLimits, budget);
+      Outcome outcome =
+          authenticate(ref, request, lookup, resolution, documentLimits, budget, recordSteps);
       if (budget.isExceeded()) {
         return null;
       }
-      if (outcome instanceof Authenticated a) {
-        outcome = new Authenticated(a.report(), check(a.report().credential(), request));
+      if (outcome instanceof Authenticated a && a.findings() != null) {
+        findings.put(ref, a.findings());
       }
       outcomes.put(ref, outcome);
     }
-    Map<ArtifactRef, InventoryEntry> states = deduplicate(outcomes, documentLimits);
+    Map<ArtifactRef, InventoryEntry> states = deduplicate(outcomes);
 
     // listing in request order; later occurrences of the same ref are duplicates of its primary
     List<InventoryEntry> inventory = new ArrayList<>();
@@ -119,10 +137,12 @@ final class ReportSteps {
 
   private static Outcome authenticate(
       ArtifactRef ref,
+      EvaluationRequest request,
       KeyLookup lookup,
       VerifiedResolution resolution,
       JsonLimits documentLimits,
-      ByteBudget budget) {
+      ByteBudget budget,
+      @Nullable RecordSteps recordSteps) {
     Resolution resolved = resolution.resolve(ref);
     return switch (resolved) {
       // REPORT_UNAVAILABLE is off-core's interim code: the specification defines no code for an
@@ -141,10 +161,30 @@ final class ReportSteps {
         Validation<VerifiedReport> report =
             ReportVerifier.verify(verified.bytes(), lookup, documentLimits);
         yield report.isValid()
-            ? new Authenticated(report.value(), List.of())
+            ? authenticated(report.value(), request, documentLimits, recordSteps)
             : new Failed(reason(report.violations()));
       }
     };
+  }
+
+  /**
+   * Steps 3 and 4, the payload fingerprint for step 5 and, if collected, the findings of steps 6
+   * and 7. Only the returned outcome stays reachable; the report itself is dropped (PROJ-18).
+   */
+  private static Authenticated authenticated(
+      VerifiedReport report,
+      EvaluationRequest request,
+      JsonLimits documentLimits,
+      @Nullable RecordSteps recordSteps) {
+    FitnessReportCredential credential = report.credential();
+    List<ReportReason> reasons = check(credential, request);
+    RecordSteps.Findings findings =
+        recordSteps == null ? null : recordSteps.findings(credential, reasons.isEmpty());
+    return new Authenticated(
+        new ReportSummary(credential.id(), credential.issuer()),
+        reasons,
+        fingerprint(report.payloadBytes(), documentLimits),
+        findings);
   }
 
   /**
@@ -261,13 +301,12 @@ final class ReportSteps {
   // ---------------------------------------------------------------- step 5
 
   /** The state of every distinct ref after duplicates and equivocation (AC-21 – AC-25). */
-  private static Map<ArtifactRef, InventoryEntry> deduplicate(
-      Map<ArtifactRef, Outcome> outcomes, JsonLimits documentLimits) {
+  private static Map<ArtifactRef, InventoryEntry> deduplicate(Map<ArtifactRef, Outcome> outcomes) {
     // only authenticated reports take part (AC-23); grouped by exact issuer and id (AC-25)
     Map<Identity, List<ArtifactRef>> groups = new TreeMap<>(IDENTITY_ORDER);
     for (Map.Entry<ArtifactRef, Outcome> e : outcomes.entrySet()) {
       if (e.getValue() instanceof Authenticated a) {
-        FitnessReportCredential c = a.report().credential();
+        ReportSummary c = a.summary();
         groups
             .computeIfAbsent(new Identity(c.issuer(), c.id()), k -> new ArrayList<>())
             .add(e.getKey());
@@ -281,7 +320,7 @@ final class ReportSteps {
       Set<String> payloads = new HashSet<>();
       for (ArtifactRef ref : refs) {
         Authenticated a = (Authenticated) Objects.requireNonNull(outcomes.get(ref));
-        payloads.add(canonical(a.report().payloadBytes(), documentLimits));
+        payloads.add(a.fingerprint());
       }
       if (payloads.size() == 1) {
         for (ArtifactRef ref : refs) {
@@ -318,13 +357,13 @@ final class ReportSteps {
               if (quarantine != null) {
                 List<ReportReason> reasons = new ArrayList<>(a.reasons());
                 reasons.add(quarantine);
-                yield new InventoryEntry.Quarantined(ref, reasons, a.report());
+                yield new InventoryEntry.Quarantined(ref, reasons, a.summary());
               } else if (!primary.equals(ref)) {
                 yield new InventoryEntry.Duplicate(ref, primary);
               } else if (a.reasons().isEmpty()) {
-                yield new InventoryEntry.Applicable(ref, a.report());
+                yield new InventoryEntry.Applicable(ref, a.summary());
               } else {
-                yield new InventoryEntry.Excluded(ref, a.reasons(), a.report());
+                yield new InventoryEntry.Excluded(ref, a.reasons(), a.summary());
               }
             }
           };
@@ -334,10 +373,11 @@ final class ReportSteps {
   }
 
   /**
-   * The JCS form of an authenticated payload as a string key. Verified payloads are strict JSON
-   * with integer-only numbers, so JCS always succeeds; the raw bytes are a deterministic fallback.
+   * The SHA-256 of the JCS form of an authenticated payload: equal fingerprints mean JCS-equal
+   * payloads. Verified payloads are strict JSON with integer-only numbers, so JCS always succeeds;
+   * the raw bytes are a deterministic fallback.
    */
-  private static String canonical(byte[] payload, JsonLimits documentLimits) {
+  private static String fingerprint(byte[] payload, JsonLimits documentLimits) {
     byte[] bytes = payload;
     Validation<JsonValue> tree = OffJson.parse(payload, documentLimits);
     if (tree.isValid()) {
@@ -346,7 +386,6 @@ final class ReportSteps {
         bytes = jcs.value();
       }
     }
-    // ISO-8859-1 maps every byte to one char, so equal strings mean equal bytes
-    return new String(bytes, StandardCharsets.ISO_8859_1);
+    return Digests.sha256(bytes).value();
   }
 }
