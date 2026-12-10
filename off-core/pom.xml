@@ -67,6 +67,23 @@
 
   <build>
     <plugins>
+      <!--
+        Memory gate (PROJ-18): *IT tests run once per "verify" in the phase integration-test, not in
+        "test" and not with -DskipITs. Each gate starts its own JVM with -Xmx600m.
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>memory-gate</id>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
       <!-- Generates the version constant (PROJ-11) from src/main/java-templates -->
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
