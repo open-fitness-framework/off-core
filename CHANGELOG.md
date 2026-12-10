@@ -15,6 +15,16 @@ While the OFF specification is a draft, versions stay at `0.x`.
   `EvaluationPreparation.prepare`. Every artifact is resolved, verified and parsed once, so a caller
   that needs both no longer evaluates twice. An error decision has no inventory
   (`inventory()` is empty), unlike the empty inventory of an empty `reportResources`.
+- Optional evidence-set statement (OFF 0.3 §10.5, §11): the overloads
+  `Evaluator.evaluate(requestRef, decisionId, decidedAt, statement)` and
+  `Evaluator.evaluateWithInventory(requestRef, decisionId, decidedAt, statement)` take one line that
+  states how the request's `reportResources` were gathered, e.g. by a catalogue search. It replaces
+  the first `limitations` line ("Submitted-only evidence set; no discovery was performed.") in
+  completed and error decisions, written verbatim; every other line and member is unchanged. A
+  statement that is empty, only white space, or contains a line terminator, another control
+  character or a lone surrogate throws `IllegalArgumentException` before anything is resolved.
+  Decisions without a statement are unchanged, and `Preflight.check` and the conformance adapter
+  keep the submitted-only line.
 
 ### Changed
 - **Breaking:** inventory entries (`InventoryEntry.Applicable`, `Excluded`, `Quarantined`) expose a
