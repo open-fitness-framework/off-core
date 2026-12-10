@@ -1,5 +1,5 @@
 # Release of off-core (PROJ-14, PROJ-17) on the shared release component of factory-pipelines.
-# Configuration: .factory/release.json. Docs: java-release/README.md in factory-pipelines (v0.4.0);
+# Configuration: .factory/release.json. Docs: java-release/README.md in factory-pipelines (v0.4.2);
 # what is specific to off-core: docs/operations.md section 10.
 #
 # - Tag vX.Y.Z on main: a release. Maven Central and the GitHub Release after approval in the
@@ -48,7 +48,7 @@ concurrency:
 
 jobs:
   build:
-    uses: thorsten-reitz/factory-pipelines/.github/workflows/java-release-build.yml@v0.4.0
+    uses: thorsten-reitz/factory-pipelines/.github/workflows/java-release-build.yml@v0.4.2
     permissions:
       contents: read
       id-token: write # identifies the factory-pipelines version from the OIDC token
@@ -63,7 +63,7 @@ jobs:
     # Releases and rehearsals only; it waits for the approval in the environment "release"
     if: needs.build.outputs.mode != 'dry-run'
     # The same factory-pipelines version as the build stage (the publish stage checks it)
-    uses: thorsten-reitz/factory-pipelines/.github/workflows/java-release-publish.yml@v0.4.0
+    uses: thorsten-reitz/factory-pipelines/.github/workflows/java-release-publish.yml@v0.4.2
     permissions:
       contents: write
       packages: write
