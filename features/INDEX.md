@@ -25,7 +25,7 @@ Next free ID: PROJ-20
 | PROJ-17 | Release on the shared release component (factory-pipelines v0.4.0) | Platform | Done | [PROJ-17-shared-release-component](PROJ-17-shared-release-component/) |
 | PROJ-18 | Memory per verified report in an evaluation (slim inventory, one call, 600 MB gate) | Product | Done | [PROJ-18-evaluation-memory](PROJ-18-evaluation-memory/) |
 | PROJ-19 | Caller-stated evidence set (optional first `limitations` line from the caller) | Product | Done | [PROJ-19-caller-stated-evidence-set](PROJ-19-caller-stated-evidence-set/) |
-| PROJ-20 | Memory measurement run (seven sets, smallest heap, before and after, manual workflow) | Product | Planned | [PROJ-20-memory-measurement-run](PROJ-20-memory-measurement-run/) |
+| PROJ-20 | Memory measurement run (seven sets, smallest heap, before and after, manual workflow) | Product | Done | [PROJ-20-memory-measurement-run](PROJ-20-memory-measurement-run/) |
 
 **Build order:**
 ```
