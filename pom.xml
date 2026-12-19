@@ -56,7 +56,7 @@
     <off.spec.version>0.3-draft</off.spec.version>
 
     <!-- Runtime dependencies -->
-    <jackson.version>3.3.0</jackson.version>
+    <jackson.version>3.3.1</jackson.version>
     <json-canonicalization.version>1.1</json-canonicalization.version>
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
     <jspecify.version>1.0.1</jspecify.version>
@@ -64,14 +64,14 @@
     <!-- Test dependencies -->
     <junit.version>6.1.3</junit.version>
     <assertj.version>3.27.7</assertj.version>
-    <nimbus-jose-jwt.version>10.11</nimbus-jose-jwt.version>
+    <nimbus-jose-jwt.version>10.11.1</nimbus-jose-jwt.version>
     <bcprov.version>1.87</bcprov.version>
 
     <!-- Adapter -->
     <picocli.version>4.7.7</picocli.version>
 
     <!-- Quality tooling -->
-    <errorprone.version>2.53.0</errorprone.version>
+    <errorprone.version>2.54.0</errorprone.version>
     <nullaway.version>0.14.4</nullaway.version>
     <google-java-format.version>2.0.0</google-java-format.version>
 
@@ -81,15 +81,15 @@
 
     <!-- Plugins -->
     <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
-    <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
-    <maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
+    <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
+    <maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
     <maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
     <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
     <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
     <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
     <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
-    <templating-maven-plugin.version>3.2.0</templating-maven-plugin.version>
+    <templating-maven-plugin.version>3.2.1</templating-maven-plugin.version>
     <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
 
     <!-- Release (PROJ-14, PROJ-17): profile "release" -->
