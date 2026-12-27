@@ -62,7 +62,7 @@ final class HeightCompletenessPlugin implements DefinitionPlugin {
     BigInteger present = count(details, "presentRecords", problems);
     BigInteger eligible = count(details, "eligibleRecords", problems);
     if (present == null || eligible == null) {
-      return problems;
+      return List.copyOf(problems);
     }
     if (eligible.signum() == 0) {
       return List.of(

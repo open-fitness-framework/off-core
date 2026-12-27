@@ -462,7 +462,7 @@ public final class SupportedDefinitions {
       }
       return List.of(failure(supported, base, "threw " + t.getClass().getName()));
     }
-    return result;
+    return List.copyOf(result);
   }
 
   private static Violation failure(SupportedDefinition supported, String pointer, String what) {
